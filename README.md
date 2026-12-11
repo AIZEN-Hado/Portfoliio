@@ -1,6 +1,14 @@
 # Yashsingh Chauhan, portfolio
 
-AI engineer. LLM agents, retrieval, fine-tuning and the backends that carry them. Live at [portfoliio-jet.vercel.app](https://portfoliio-jet.vercel.app).
+AI engineer. LLM agents, retrieval, fine-tuning and the backends that carry them. Live at [yashsinghchauhan.fizzmoth.dev](https://yashsinghchauhan.fizzmoth.dev/).
+
+## Live projects
+
+- [Fisherman](https://fisherman.fizzmoth.dev/)
+- [Everything](https://everything.fizzmoth.dev/)
+- [PolicyPilot AI (sign-in)](https://policypilot.fizzmoth.dev/)
+- [InterviewIQ](https://interviewiq-vm8j.onrender.com/)
+- [ClasslyAI](https://classlyai-1.onrender.com/)
 
 ## What the site is
 
