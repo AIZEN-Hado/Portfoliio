@@ -9,10 +9,11 @@ AI engineer. LLM agents, retrieval, fine-tuning and the backends that carry them
 - [PolicyPilot AI (sign-in)](https://policypilot.fizzmoth.dev/)
 - [InterviewIQ](https://interviewiq-vm8j.onrender.com/)
 - [ClasslyAI](https://classlyai-1.onrender.com/)
+- [AthenaAero](https://athenaaero.fizzmoth.dev/)
 
 ## What the site is
 
-One long page with a single figure behind it. The figure is about 8,000 points drawn on a 2D canvas with its own perspective projection, so it reads as 3D without WebGL. Each project is drawn as a defined object, outlined by evenly spaced points and joined by hairlines: a policy document, a commit graph, chained blocks, chat bubbles, a graduation cap, phones in a mesh, headphones, a fish and hook, a form, a load balancer. The four skills are a network, a database, a browser and a cloud. Scrolling is free and never snaps. The camera flies between the shapes as you scroll; a shape is whole only while the camera is parked on it, and between two sections the points stay loose and keep moving, drawing in toward the next outline as you arrive. Opening a project flies the camera in on its shape.
+One long page with a single figure behind it. The figure is about 8,000 points drawn on a 2D canvas with its own perspective projection, so it reads as 3D without WebGL. Each project is drawn as a defined object, outlined by evenly spaced points and joined by hairlines: a policy document, a commit graph, chained blocks, chat bubbles, a graduation cap, phones in a mesh, headphones, a fish and hook, a form, a load balancer, and a radar plot. The four skills are a network, a database, a browser and a cloud. Scrolling is free and never snaps. The camera flies between the shapes as you scroll; a shape is whole only while the camera is parked on it, and between two sections the points stay loose and keep moving, drawing in toward the next outline as you arrive. Opening a project flies the camera in on its shape.
 
 ## How it is built
 
