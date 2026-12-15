@@ -67,16 +67,17 @@
     { name: 'Fisherman', shape: 'fish' },
     { name: 'LazyForm', shape: 'form' },
     { name: 'Dispatch Load Balancer', shape: 'balancer' },
+    { name: 'AthenaAero', shape: 'radar' },
     { name: 'AI and ML systems', shape: 'net' },
     { name: 'Backend and APIs', shape: 'db' },
     { name: 'Frontend', shape: 'browser' },
     { name: 'Cloud and tools', shape: 'cloud' }
   ];
-  var NPROJ = 10;
+  var NPROJ = 11;
   var WALL_R = 58, WALL_RINGS = 17, WALL_N = 48;
 
   // Projects wind down a helix; the four skills are stacked in a column below it, facing the camera.
-  var SKY = -63.5;   // height of the skills column
+  var SKY = -70;   // height of the skills column
   (function placeClusters() {
     var i, k;
     for (i = 0; i < NPROJ; i++) {
@@ -93,12 +94,12 @@
     }
   })();
 
-  // Camera stations, in page order: introduction, ten projects, skills (two), contact.
+  // Camera stations, in page order: introduction, eleven projects, skills (two), contact.
   // While a station is parked (the page holds its content still) the camera keeps moving a little:
   //   orb   how far it swings around the target over the whole park, in radians
   //   dolly how much closer it ends than it began, as a fraction of the distance
   var STATIONS = (function () {
-    var s = [{ p: [-50, 26, 94], t: [0, -9, 0], orb: 0.5, dolly: 0 }];   // introduction: the whole helix, turning slowly
+    var s = [{ p: [-50, 26, 94], t: [0, -12, 0], orb: 0.5, dolly: 0 }];   // introduction: the whole helix, turning slowly
     for (var i = 0; i < NPROJ; i++) {
       var c = CLUSTERS[i];
       s.push({
@@ -109,7 +110,7 @@
     }
     s.push({ p: [0, SKY + 4, 58], t: [0, SKY, 0], orb: 0, dolly: 0 });    // skills, approaching the column
     s.push({ p: [0, SKY + 1, 46], t: [0, SKY, 0], orb: 0, dolly: 0 });    // skills, in front of it
-    s.push({ p: [38, 16, 84], t: [0, -14, 0], orb: 0, dolly: 0 });        // contact: pull back
+    s.push({ p: [38, 16, 84], t: [0, -17, 0], orb: 0, dolly: 0 });        // contact: pull back
     return s;
   })();
 
@@ -420,6 +421,36 @@
         k.dot(4.15, y + 0.3, 0); k.dot(4.15, y - 0.3, 0);
         k.curve(bezier([hx + 1.4, 0, 0], [0.7, 0, 0], [0.5, y, 0], [1.5, y, 0], 24), 0.2, false);
       });
+    };
+
+    // AthenaAero: radar range rings and a field of view, a noisy cloud of detections, and the one clean track fused from them
+    SHAPES.radar = function (k) {
+      var cx = -2.4, cy = -2.6, a0 = 0.1, a1 = 1.05, rmax = 7.4;
+      function polar(r, a) { return [cx + r * Math.cos(a), cy + r * Math.sin(a), 0]; }
+      [2.6, 5.0, rmax].forEach(function (r) { k.curve(arcPath(cx, cy, 0, r, a0, a1, S), S, false); });
+      [a0, a1].forEach(function (a) { k.line([cx, cy], polar(rmax, a), 0, S); });
+      k.poly(circlePath(cx, cy, 0, 0.35, 0.14), 0, 0.14, true);
+      // the sweep: loose dots in a wedge
+      k.fill(function (x, y) {
+        var a = Math.atan2(y - cy, x - cx), r = Math.hypot(x - cx, y - cy);
+        return r < rmax - 0.3 && a > 0.55 && a < 0.8;
+      }, cx, cx + rmax, cy, cy + rmax, 0, 0.42);
+      // the fused track, and the detections scattered around it
+      var ctrl = [[3.0, 0.3], [4.0, 0.5], [4.8, 0.65], [5.8, 0.78], [6.6, 0.9]].map(function (p) { return polar(p[0], p[1]); });
+      var track = spline(ctrl, false, 12);
+      k.curve(track, S, false);
+      for (var i = 0; i < track.length; i += 3) {
+        var jx = 0.55 * Math.sin(i * 12.9898), jy = 0.55 * Math.sin(i * 78.233 + 1.7);
+        k.pts.push([track[i][0] + jx, track[i][1] + jy, 0, 2]);
+      }
+      // its head: the covariance ellipse around the latest estimate, and the reference position
+      var h = ctrl[ctrl.length - 1], ell = [];
+      for (var e = 0; e < 24; e++) {
+        var t = TAU * e / 24, ex = 1.0 * Math.cos(t), ey = 0.5 * Math.sin(t), ca = Math.cos(0.5), sa = Math.sin(0.5);
+        ell.push([h[0] + ex * ca - ey * sa, h[1] + ex * sa + ey * ca, 0]);
+      }
+      k.curve(ell, 0.16, true);
+      k.poly([[h[0] + 0.5, h[1] + 0.9], [h[0] + 0.85, h[1] + 0.55], [h[0] + 0.5, h[1] + 0.2], [h[0] + 0.15, h[1] + 0.55]], 0, 0.14, true);
     };
 
     // AI and ML systems: a small network

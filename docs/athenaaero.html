@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AthenaAero — Technical notes — Yashsingh Chauhan</title>
+  <meta name="description" content="How AthenaAero fuses LiDAR, mmWave radar and camera data and measures 3D tracking against Leica ground truth.">
+  <link rel="stylesheet" href="../css/site.css">
+  <link rel="stylesheet" href="../css/docs.css">
+</head>
+<body>
+  <nav class="nav is-solid" aria-label="Portfolio">
+    <a href="../index.html" class="nav__wordmark">Yashsingh Chauhan</a>
+    <ul class="nav__links">
+      <li><a href="../index.html#work">Work</a></li>
+      <li><a href="../index.html#contact">Contact</a></li>
+    </ul>
+  </nav>
+
+  <main class="container docs">
+    <aside class="docs__side">
+      <p class="eyebrow">Technical notes</p>
+      <h2 class="docs__sidetitle">AthenaAero</h2>
+      <nav class="docs__toc" aria-label="On this page">
+        <a href="#pipeline">Pipeline</a>
+        <a href="#evaluation">Evaluation</a>
+        <a href="#performance">Performance</a>
+        <a href="#replay">Flight replay</a>
+      </nav>
+      <a class="btn-ghost btn-ghost--sm docs__back" href="https://athenaaero.fizzmoth.dev/">Live flight replay</a>
+      <a class="btn-ghost btn-ghost--sm docs__back" href="https://github.com/AIZEN-Hado/AthenaAero">Source on GitHub</a>
+      <a class="btn-ghost btn-ghost--sm docs__back" href="../index.html#p-athenaaero">&larr; Back to the project</a>
+    </aside>
+
+    <article class="docs__body">
+      <h1>AthenaAero</h1>
+      <p class="docs__tag">Asynchronous 3D tracking with LiDAR, mmWave radar and a fisheye camera</p>
+      <div class="docs__badges">
+        <span>Python</span><span>PyTorch</span><span>Extended Kalman filter</span><span>RF-DETR</span><span>TensorRT</span>
+      </div>
+
+      <section id="pipeline">
+        <h2>From sensor scans to a 3D estimate</h2>
+        <p>LiDAR and radar front ends cluster point clouds into 3D observations. RF-DETR Nano turns fisheye frames into pixel observations. Calibration places each stream in a shared frame and clock. An extended Kalman filter predicts between observations and updates the state as each scan arrives. Gating and assignment decide which observations update each track.</p>
+      </section>
+
+      <section id="evaluation">
+        <h2>What the Mavic3 recording showed</h2>
+        <p>Calibration and detector training use the first 30% of the recording. The six sensor combinations are scored on the remaining 70% against Leica ground truth. Coverage measures how often a confirmed estimate is within 2 m of the reference. RMSE measures the position error on matched estimates.</p>
+        <div class="tblwrap"><table>
+          <thead><tr><th scope="col">Sensors in the original ablation</th><th scope="col">Coverage within 2 m</th><th scope="col">3D RMSE</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">LiDAR</th><td>43.1%</td><td>0.275 m</td></tr>
+            <tr><th scope="row">LiDAR, radar and camera</th><td>83.9%</td><td>0.761 m</td></tr>
+          </tbody>
+        </table></div>
+        <p>Fusion matched the reference on more scans. LiDAR alone had the lowest matched position error. <a href="https://github.com/AIZEN-Hado/AthenaAero#results">All six combinations and later radar experiments</a></p>
+      </section>
+
+      <section id="performance">
+        <h2>Tracker and detector benchmarks</h2>
+        <ul>
+          <li>Batched reverse-mode Jacobians cut full-fusion tracker p99 from 12.04 ms to 6.15 ms and raised throughput from 4.39× to 8.03× real time on two pinned Intel i7-1255U cores.</li>
+          <li>RF-DETR Nano at 768 px ran at 10.44 ms p50 with TensorRT FP16 on a Kaggle NVIDIA Tesla T4, or about 96 frames per second at the median. The detector benchmark measures inference separately from tracking.</li>
+        </ul>
+        <p><a href="https://github.com/AIZEN-Hado/AthenaAero#local-tracker-rerun-after-the-ekf-optimization">Tracker results</a> · <a href="https://github.com/AIZEN-Hado/AthenaAero/actions/runs/49513243890">Kaggle T4 run</a></p>
+      </section>
+
+      <section id="replay">
+        <h2>Inspect the held-out flight</h2>
+        <p>The browser replay uses approximately 119 seconds of the recorded Mavic3 evaluation. Scrub through the sensor arrivals and Leica position error or jump to a point where the matched track changes, disappears or reappears.</p>
+        <p><a href="https://athenaaero.fizzmoth.dev/">Open the interactive flight replay</a> · <a href="https://github.com/ntu-aris/MMAUD">MMAUD dataset, Yuan et al.</a></p>
+      </section>
+    </article>
+  </main>
+</body>
+</html>

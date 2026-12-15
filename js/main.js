@@ -24,11 +24,11 @@
   var coarse = win.matchMedia('(pointer: coarse)').matches;
 
   var CLUSTER_NAMES = ['PolicyPilot AI', 'SemiGit', 'ProvChain', 'InterviewIQ', 'ClasslyAI', 'Offline UPI Mesh', 'All-Ears',
-    'Fisherman', 'LazyForm', 'Dispatch Load Balancer',
+    'Fisherman', 'LazyForm', 'Dispatch Load Balancer', 'AthenaAero',
     'AI and ML systems', 'Backend and APIs', 'Frontend', 'Cloud and tools'];
 
   var CAPTIONS = {
-    about: 'About 8,000 points in a three-dimensional space, each one a fragment of my work. The ten projects wind down a helix. Your cursor is a query: its nearest points light up.',
+    about: 'About 8,000 points in a three-dimensional space, each one a fragment of my work. The eleven projects wind down a helix. Your cursor is a query: its nearest points light up.',
     work: 'Each shape is one project. Scroll and the points scatter, then settle into the next one.',
     skills: 'Skills sit in a column below the projects: a network, a database, a browser and a cloud.',
     contact: 'The end of the space. Write to me.'
@@ -44,7 +44,8 @@
     'All-Ears, drawn as headphones listening to a waveform.',
     'Fisherman, drawn as a fish and the hook after it.',
     'LazyForm, drawn as a short form, filled in step by step.',
-    'Dispatch Load Balancer, drawn as requests in, one balancer, four servers sharing the load.'
+    'Dispatch Load Balancer, drawn as requests in, one balancer, four servers sharing the load.',
+    'AthenaAero, drawn as radar range rings with the one clean track fused from a cloud of detections.'
   ];
 
   var worker = null, scene = null;
@@ -359,7 +360,7 @@
   }
 
   function projectName(i) { return CLUSTER_NAMES[i]; }
-  function railLabel(i) { return (i + 1 < 10 ? '0' : '') + (i + 1) + ' / 10   ' + projectName(i); }
+  function railLabel(i) { return (i + 1 < 10 ? '0' : '') + (i + 1) + ' / ' + (railLinks.length || CLUSTER_NAMES.length) + '   ' + projectName(i); }
   function setCurrent(i) {
     var prev = current;
     current = i;
