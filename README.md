@@ -11,7 +11,7 @@ AI engineer. LLM agents, retrieval, fine-tuning and the backends that carry them
 
 ## What the site is
 
-One long page that scrolls freely, in this order: introduction, work, skills, about, contact. One figure runs through it: a single body of about 1,200 dots that reshapes itself into whatever is being read. It starts as loose dust around the portrait and gathers into six small drawings, one for each project. The four skill groups are a network, a database, a browser and a cloud; the about section is a dial; the end of the page is a paper plane.
+One long page that scrolls freely, in this order: introduction, work, skills, about, contact. One figure runs through it: a single body of about 1,200 dots that reshapes itself into whatever is being read. It starts as loose dust around the portrait and gathers into six small drawings beside the project index, then becomes each project in turn: a policy document, a fish and hook, radar range rings, phones in a mesh, a load balancer, a form. The four skill groups are a network, a database, a browser and a cloud; the about section is a dial; the end of the page is a paper plane.
 
 Nothing pins, snaps or holds the scroll.
 
