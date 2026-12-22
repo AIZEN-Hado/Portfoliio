@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Yashsingh Chauhan — AI engineer</title>
-  <meta name="description" content="Yashsingh Chauhan is an AI engineer working on LLM agents, retrieval and fine-tuning. Eleven projects across AI systems, sensor fusion and backend engineering.">
+  <meta name="description" content="Yashsingh Chauhan is an AI engineer working on LLM agents, retrieval and fine-tuning. Six projects across AI systems, sensor fusion and backend engineering.">
   <meta name="theme-color" content="#E9EBF0">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Yashsingh Chauhan — AI engineer">
@@ -16,10 +16,18 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 fill=%27%23E9EBF0%27/%3E%3Cg fill=%27%232C3EF5%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%274%27/%3E%3Ccircle cx=%277%27 cy=%279%27 r=%272%27/%3E%3Ccircle cx=%2725%27 cy=%2712%27 r=%272.4%27/%3E%3Ccircle cx=%2721%27 cy=%2726%27 r=%272%27/%3E%3Ccircle cx=%279%27 cy=%2724%27 r=%271.8%27/%3E%3C/g%3E%3C/svg%3E">
   <link rel="stylesheet" href="css/site.css">
   <link rel="stylesheet" href="css/home.css">
-  <script>document.documentElement.className = 'js';</script>
+  <script>
+    // Night is decided before the first paint, so the page never flashes white. js/ambience.js keeps it up to date.
+    (function (r, d, q) { r.className = 'js'; var h = d.getHours() + d.getMinutes() / 60; if (q ? q[1] === 'night' : h >= 19.5 || h < 5.2) r.setAttribute('data-night', ''); })(document.documentElement, new Date(), /[?&]time=(morning|afternoon|evening|night)/.exec(location.search));
+  </script>
 </head>
 <body>
   <a class="skip" href="#work">Skip to the work</a>
+
+  <!-- The background: the time of day, the season and the festivals, from js/ambience.js and js/weather.js. -->
+  <div class="sky" aria-hidden="true"></div>
+  <canvas id="aurora" class="aurora" aria-hidden="true"></canvas>
+  <canvas id="ambience" class="ambience" aria-hidden="true"></canvas>
 
   <!-- The figure: drawn by js/scene.js. Decorative, so hidden from assistive tech. -->
   <canvas id="figure" class="figure" aria-hidden="true"></canvas>
@@ -27,369 +35,231 @@
   <header class="nav" id="nav">
     <a class="nav__mark" href="#top">Yashsingh Chauhan</a>
     <nav class="nav__links" aria-label="Sections">
-      <a href="#about">About</a>
       <a href="#work">Work</a>
       <a href="#skills">Skills</a>
+      <a href="#about">About</a>
       <a href="#contact" class="nav__contact">Contact</a>
     </nav>
     <span class="nav__progress" id="progress" aria-hidden="true"></span>
   </header>
 
-  <nav class="rail" id="rail" aria-label="Projects">
-    <a href="#p-policypilot" data-i="0"><span>PolicyPilot AI</span></a>
-    <a href="#p-semigit" data-i="1"><span>SemiGit</span></a>
-    <a href="#p-provchain" data-i="2"><span>ProvChain</span></a>
-    <a href="#p-interviewiq" data-i="3"><span>InterviewIQ</span></a>
-    <a href="#p-classlyai" data-i="4"><span>ClasslyAI</span></a>
-    <a href="#p-upimesh" data-i="5"><span>Offline UPI Mesh</span></a>
-    <a href="#p-allears" data-i="6"><span>All-Ears</span></a>
-    <a href="#p-fisherman" data-i="7"><span>Fisherman</span></a>
-    <a href="#p-lazyform" data-i="8"><span>LazyForm</span></a>
-    <a href="#p-loadbalancer" data-i="9"><span>Dispatch Load Balancer</span></a>
-    <a href="#p-athenaaero" data-i="10"><span>AthenaAero</span></a>
-  </nav>
-
+  <!-- Each [data-stop] names the shape the figure takes while that part of the page is being read;
+       the .slot inside it is the free space the figure fits itself to. -->
   <main>
     <!-- ========================== INTRODUCTION ========================== -->
-    <span id="top" class="anchor"></span>
-    <section class="intro" id="about" data-section="about">
-      <div class="wrap">
-        <h1 class="intro__name" aria-label="Yashsingh Chauhan"><span class="line"><span>Yashsingh</span></span><span class="line"><span>Chauhan</span></span></h1>
+    <section class="hero" id="top" data-stop="orbit">
+      <canvas class="hero__bg" id="herobg" data-pane="clouds" aria-hidden="true"></canvas>
+      <canvas class="ground" id="ground1" data-pane="g1" aria-hidden="true"></canvas>
+      <div class="hero__text">
+        <h1 class="hero__name" aria-label="Yashsingh Chauhan"><span class="line"><span>Yashsingh</span></span><span class="line"><span>Chauhan</span></span></h1>
+        <p class="hero__lead">I build AI systems, then measure whether they work.</p>
+        <p class="hero__p">I’m an AI engineer. I take language-model systems out of the notebook and into production, then measure what they do. I finish computer science at VIT Bhopal in 2026.</p>
+        <p class="hero__actions">
+          <a class="btn roll" href="#work" data-label="See the work"><span>See the work</span></a>
+          <a class="link" href="mailto:yashchauhan2905@gmail.com">Email me</a>
+        </p>
       </div>
-      <div class="wrap intro__grid">
-        <figure class="portrait" id="portrait">
-          <img src="assets/portrait.webp" width="1000" height="1250" alt="Portrait of Yashsingh Chauhan, smiling, in a dark collared shirt" decoding="async">
-        </figure>
-        <div class="intro__body">
-          <p class="intro__lead rv"><span>I build AI systems, then measure whether they work.</span></p>
-          <p>I’m an AI engineer. I take language-model systems out of the notebook and into production, then measure what they do. I finish computer science at VIT Bhopal in 2026.</p>
-          <p class="intro__actions">
-            <a class="btn roll" href="#work" data-label="See the work"><span>See the work</span></a>
-            <a class="link" href="mailto:yashchauhan2905@gmail.com">Email me</a>
-          </p>
-          <p>My work covers LLM applications, retrieval-augmented generation, GraphRAG, multi-agent orchestration and the distributed backends that keep them running. I care about the whole stack: the model, the retrieval layer, the API and the infrastructure underneath.</p>
-          <p>Whether it’s a claims engine that adjudicates in seconds or a commit generator that works without the cloud, I design for latency, consistency and reliability, and I report what I measured.</p>
-          <dl class="facts">
-            <div><dt>Studying</dt><dd>Computer science at VIT Bhopal, class of 2026</dd></div>
-            <div><dt>Building</dt><dd>LLM agents, retrieval and fine-tuning</dd></div>
-            <div><dt>Open to</dt><dd>AI systems, applied AI and backend roles</dd></div>
-          </dl>
-        </div>
-      </div>
-      <div class="wrap principles">
-        <div class="principle">
-          <h2>Measure the outcome</h2>
-          <p>Production-oriented from day one. Every system targets something measurable: review time from hours to seconds, 60% less cloud dependency, 80% less manual effort. If it can’t be measured, it isn’t done.</p>
-        </div>
-        <div class="principle">
-          <h2>Write it down</h2>
-          <p>Clear written communication and an async-friendly workflow. I document architecture decisions and keep APIs predictable, so another engineer can pick the system up without a walkthrough.</p>
-        </div>
-        <div class="principle">
-          <h2>Learn by building</h2>
-          <p>The AI stack changes monthly, so I stay current by shipping with it: five LLM providers behind one interface, GraphRAG before it was standard, MCP early.</p>
-        </div>
-      </div>
+      <figure class="portrait" id="portrait">
+        <img src="assets/portrait.webp" width="1000" height="1250" alt="Portrait of Yashsingh Chauhan, smiling, in a dark collared shirt" decoding="async">
+      </figure>
     </section>
 
     <!-- ========================== WORK ========================== -->
-    <section class="work" id="work" data-section="work">
+    <section class="work" id="work" data-nav="work">
       <span id="projects" class="anchor"></span>
-      <div class="wrap work__head">
-        <h2 class="h2 rv"><span>Selected work</span></h2>
-        <p class="work__lede">Eleven projects, one at a time. Each is a cluster in the figure behind this page, and the camera stays on it while you read.</p>
-        <nav class="proj__links" aria-label="Live project demos">
-          <a href="https://fisherman.fizzmoth.dev/" target="_blank" rel="noopener">Fisherman</a>
-          <a href="https://everything.fizzmoth.dev/" target="_blank" rel="noopener">Everything</a>
-          <a href="https://policypilot.fizzmoth.dev/" target="_blank" rel="noopener">PolicyPilot AI (sign-in)</a>
-          <a href="https://interviewiq-vm8j.onrender.com/" target="_blank" rel="noopener">InterviewIQ</a>
-          <a href="https://classlyai-1.onrender.com/" target="_blank" rel="noopener">ClasslyAI</a>
-          <a href="https://athenaaero.fizzmoth.dev/" target="_blank" rel="noopener">AthenaAero</a>
-        </nav>
+      <div class="wrap work__head" data-stop="grid">
+        <div class="work__text">
+          <h2 class="h2">Selected work</h2>
+          <p class="work__lede">Six projects: three AI systems, two backends and a browser extension. The drawing keeps up with you and turns into whichever one you’re reading.</p>
+          <ol class="index" id="index">
+            <li><a href="#p-policypilot" data-shape="doc"><b>PolicyPilot AI</b><span>Insurance claim decisions</span><i>2025</i></a></li>
+            <li><a href="#p-fisherman" data-shape="fish"><b>Fisherman</b><span>Regression gate for AI agents</span><i>2026</i></a></li>
+            <li><a href="#p-athenaaero" data-shape="radar"><b>AthenaAero</b><span>3D tracking from three sensors</span><i>2026</i></a></li>
+            <li><a href="#p-upimesh" data-shape="mesh"><b>Offline UPI Mesh</b><span>Payments without a network</span><i>2026</i></a></li>
+            <li><a href="#p-loadbalancer" data-shape="balancer"><b>Dispatch Load Balancer</b><span>Priority-aware fleet allocation</span><i>2026</i></a></li>
+            <li><a href="#p-lazyform" data-shape="form"><b>LazyForm</b><span>Autofill for job portals</span><i>2026</i></a></li>
+          </ol>
+          <p class="work__also">Also live: <a href="https://everything.fizzmoth.dev/" target="_blank" rel="noopener">Everything</a></p>
+        </div>
+        <div class="work__fig" aria-hidden="true"><div class="slot"><div class="slot__space"></div></div></div>
       </div>
 
       <ol class="projects" id="rows">
 
-        <li class="proj" id="p-policypilot" data-i="0" data-fx="wipe-x">
-          <div class="proj__pin">
-            <div class="wrap proj__inner">
-              <p class="proj__meta"><span class="proj__year">2025</span><span class="proj__role">Enterprise insurance claims decision platform. AI systems engineer.</span></p>
-              <h3 class="proj__title" aria-label="PolicyPilot AI"><span class="line"><span>PolicyPilot AI</span></span></h3>
-              <span class="proj__rule" aria-hidden="true"><i></i></span>
+        <li class="proj" id="p-policypilot" data-stop="doc">
+          <div class="wrap proj__grid">
+            <div class="proj__fig" aria-hidden="true"><div class="slot"><div class="slot__space"></div><p class="slot__cap">Drawn as a policy document, with the deciding clause picked out and checked.</p></div></div>
+            <div class="proj__text">
+              <p class="proj__meta"><span class="proj__year">2025</span> <span>Enterprise insurance claims decision platform. AI systems engineer.</span></p>
+              <h3 class="proj__title">PolicyPilot AI</h3>
               <p class="proj__line">Insurance claim reviews cut from hours to seconds at 95%+ decision consistency.</p>
+              <dl class="ledger">
+              <div><dt>Review time</dt><dd>Hours to seconds</dd></div>
+              <div><dt>Decision consistency</dt><dd>95%+</dd></div>
+              <div><dt>Documents indexed</dt><dd>100,000+</dd></div>
+              </dl>
               <p class="proj__actions">
                 <button class="btn roll proj__open" type="button" aria-expanded="false" aria-controls="case-0" data-label="Read the case" data-label-open="Close the case"><span>Read the case</span></button>
-                <span class="proj__links">
-                <a href="https://policypilot.fizzmoth.dev/" target="_blank" rel="noopener">Live demo (sign-in)</a>
-                <a href="docs/policypilot.html">Read the docs</a>
-                </span>
+              <a href="https://policypilot.fizzmoth.dev/" target="_blank" rel="noopener">Live demo (sign-in)</a>
+              <a href="docs/policypilot.html">Read the docs</a>
               </p>
               <div class="proj__case" id="case-0"><div class="proj__clip">
-                <div class="case__cols">
-                  <div><h4>Problem</h4><p>Claim reviews took hours of manual reading across 10,000+ policy clauses, and coverage decisions varied from person to person.</p></div>
-                  <div><h4>Approach</h4><p>An adjudication platform that combines RAG, knowledge graphs, rule engines and multi-agent workflows, with a document pipeline for OCR, clause extraction and semantic indexing across 100,000+ documents.</p></div>
-                  <div><h4>Result</h4><p>Review time went from hours to seconds at 95%+ decision consistency, with real-time clause retrieval at scale.</p></div>
-                </div>
+                <h4>Problem</h4>
+                <p>Claim reviews took hours of manual reading across 10,000+ policy clauses, and coverage decisions varied from person to person.</p>
+                <h4>Approach</h4>
+                <p>An adjudication platform that combines RAG, knowledge graphs, rule engines and multi-agent workflows, with a document pipeline for OCR, clause extraction and semantic indexing across 100,000+ documents.</p>
+                <h4>Result</h4>
+                <p>Review time went from hours to seconds at 95%+ decision consistency, with real-time clause retrieval at scale.</p>
                 <p class="case__stack">Built with FastAPI, LangGraph, FAISS, Ollama and Llama, RAG, knowledge graphs, multi-agent workflows.</p>
               </div></div>
             </div>
           </div>
         </li>
 
-        <li class="proj" id="p-semigit" data-i="1" data-fx="slide-l">
-          <div class="proj__pin">
-            <div class="wrap proj__inner">
-              <p class="proj__meta"><span class="proj__year">2025</span><span class="proj__role">AI-powered semantic commit generation. Creator and architect.</span></p>
-              <h3 class="proj__title" aria-label="SemiGit"><span class="line"><span>SemiGit</span></span></h3>
-              <span class="proj__rule" aria-hidden="true"><i></i></span>
-              <p class="proj__line">A VS Code extension that decides when a commit is due and writes it. Fully offline by default.</p>
+        <li class="proj" id="p-fisherman" data-stop="fish">
+          <div class="wrap proj__grid">
+            <div class="proj__fig" aria-hidden="true"><div class="slot"><div class="slot__space"></div><p class="slot__cap">Drawn as a fish, and the hook that is after it.</p></div></div>
+            <div class="proj__text">
+              <p class="proj__meta"><span class="proj__year">2026</span> <span>Regression gate for AI agents. Creator and maintainer.</span></p>
+              <h3 class="proj__title">Fisherman</h3>
+              <p class="proj__line">CI for LLM agents. It tells a real regression from noise before you merge.</p>
+              <dl class="ledger">
+              <div><dt>Verdict</dt><dd>McNemar’s exact test</dd></div>
+              <div><dt>On a regression</dt><dd>Exits 2, blocks the merge</dd></div>
+              <div><dt>Offline test suite</dt><dd>359 tests, no API keys</dd></div>
+              </dl>
               <p class="proj__actions">
                 <button class="btn roll proj__open" type="button" aria-expanded="false" aria-controls="case-1" data-label="Read the case" data-label-open="Close the case"><span>Read the case</span></button>
-                <span class="proj__links">
-                <a href="docs/semigit.html">Read the docs</a>
-                </span>
+              <a href="https://fisherman.fizzmoth.dev/" target="_blank" rel="noopener">Live demo</a>
+              <a href="https://github.com/AIZEN-Hado/Fisherman" target="_blank" rel="noopener">Source on GitHub</a>
               </p>
               <div class="proj__case" id="case-1"><div class="proj__clip">
-                <div class="case__cols">
-                  <div><h4>Problem</h4><p>Git history is noisy (“wip”, “fix”, “final2”) because commits happen when a developer feels done, not when a unit of work is. Existing tools format messages; none decide when a commit should happen or what it represents.</p></div>
-                  <div><h4>Approach</h4><p>A local-first extension that watches your session, diffs code structurally with the TypeScript Compiler API, scores feature-level milestones and writes the Conventional Commit. Five optional AI providers (OpenAI, Claude, Gemini, DeepSeek, Ollama) sit behind one interface.</p></div>
-                  <div><h4>Result</h4><p>One universal .vsix with SQLite in WebAssembly and no native modules, 90+ tests on a three-OS CI matrix, and output quality measured against real git history by a backtest harness.</p></div>
-                </div>
-                <p class="case__stack">Built with TypeScript, VS Code extension API, TypeScript Compiler API, multi-provider LLM, SQLite on WASM, Conventional Commits.</p>
-              </div></div>
-            </div>
-          </div>
-        </li>
-
-        <li class="proj" id="p-provchain" data-i="2" data-fx="rise">
-          <div class="proj__pin">
-            <div class="wrap proj__inner">
-              <p class="proj__meta"><span class="proj__year">2025</span><span class="proj__role">AI code provenance and drift intelligence. ML systems engineer.</span></p>
-              <h3 class="proj__title" aria-label="ProvChain"><span class="line"><span>ProvChain</span></span></h3>
-              <span class="proj__rule" aria-hidden="true"><i></i></span>
-              <p class="proj__line">Audits AI-generated code against 200+ live CVEs and cuts manual security review by 80%.</p>
-              <p class="proj__actions">
-                <button class="btn roll proj__open" type="button" aria-expanded="false" aria-controls="case-2" data-label="Read the case" data-label-open="Close the case"><span>Read the case</span></button>
-                <span class="proj__links">
-                <a href="docs/provchain.html">Read the docs</a>
-                </span>
-              </p>
-              <div class="proj__case" id="case-2"><div class="proj__clip">
-                <div class="case__cols">
-                  <div><h4>Problem</h4><p>AI-generated code enters codebases unaudited and carries vulnerable patterns that manual review can’t catch at scale.</p></div>
-                  <div><h4>Approach</h4><p>A provenance engine that checks generated code against 200+ live CVE records. A multi-signal risk score combines drift detection, CVSS severity and semantic similarity, and an embeddings-based retrieval step writes the explanation and the fix.</p></div>
-                  <div><h4>Result</h4><p>Manual security review effort down by 80%, with explainable risk classification wired into CI/CD.</p></div>
-                </div>
-                <p class="case__stack">Built with ML risk scoring, CVE and CVSS data, drift detection, embeddings, CI/CD security.</p>
-              </div></div>
-            </div>
-          </div>
-        </li>
-
-        <li class="proj" id="p-interviewiq" data-i="3" data-fx="pop">
-          <div class="proj__pin">
-            <div class="wrap proj__inner">
-              <p class="proj__meta"><span class="proj__year">2026</span><span class="proj__role">AI-powered interview platform. Full-stack developer.</span></p>
-              <h3 class="proj__title" aria-label="InterviewIQ"><span class="line"><span>InterviewIQ</span></span></h3>
-              <span class="proj__rule" aria-hidden="true"><i></i></span>
-              <p class="proj__line">Writes interview questions from a resume and scores the answers in real time.</p>
-              <p class="proj__actions">
-                <button class="btn roll proj__open" type="button" aria-expanded="false" aria-controls="case-3" data-label="Read the case" data-label-open="Close the case"><span>Read the case</span></button>
-                <span class="proj__links">
-                <a href="https://interviewiq-vm8j.onrender.com" target="_blank" rel="noopener">Live site</a>
-                <a href="docs/interviewiq.html">Read the docs</a>
-                <a href="https://github.com/AIZEN-Hado/3.interviewIQ" target="_blank" rel="noopener">Source on GitHub</a>
-                </span>
-              </p>
-              <div class="proj__case" id="case-3"><div class="proj__clip">
-                <div class="case__cols">
-                  <div><h4>Problem</h4><p>Hiring pipelines lean on slow, subjective screening. Interviews are inconsistent and feedback arrives late or never.</p></div>
-                  <div><h4>Approach</h4><p>A full-stack platform that generates questions from resume data and job requirements, evaluates candidate responses in real time and shows performance analytics, on a modular async backend built for low-latency evaluation.</p></div>
-                  <div><h4>Result</h4><p>An automated pipeline from interview creation to structured candidate assessment, with real-time scoring dashboards.</p></div>
-                </div>
-                <p class="case__stack">Built with React, Tailwind CSS, Node.js, Express, MongoDB, JWT, LLM integration.</p>
-              </div></div>
-            </div>
-          </div>
-        </li>
-
-        <li class="proj" id="p-classlyai" data-i="4" data-fx="drop">
-          <div class="proj__pin">
-            <div class="wrap proj__inner">
-              <p class="proj__meta"><span class="proj__year">2026</span><span class="proj__role">AI-powered LMS and course marketplace. Full-stack developer.</span></p>
-              <h3 class="proj__title" aria-label="ClasslyAI"><span class="line"><span>ClasslyAI</span></span></h3>
-              <span class="proj__rule" aria-hidden="true"><i></i></span>
-              <p class="proj__line">One platform for courses, payments and AI study tools, for students, instructors and admins.</p>
-              <p class="proj__actions">
-                <button class="btn roll proj__open" type="button" aria-expanded="false" aria-controls="case-4" data-label="Read the case" data-label-open="Close the case"><span>Read the case</span></button>
-                <span class="proj__links">
-                <a href="https://classlyai-1.onrender.com" target="_blank" rel="noopener">Live site</a>
-                <a href="docs/classlyai.html">Read the docs</a>
-                <a href="https://github.com/AIZEN-Hado/CLASSLYAI" target="_blank" rel="noopener">Source on GitHub</a>
-                </span>
-              </p>
-              <div class="proj__case" id="case-4"><div class="proj__clip">
-                <div class="case__cols">
-                  <div><h4>Problem</h4><p>Teaching, course sales, student engagement and AI-assisted learning live in separate tools, so instructors and students juggle fragmented platforms.</p></div>
-                  <div><h4>Approach</h4><p>A unified LMS where students browse, pay (Stripe) and learn, instructors publish and analyze course performance, and admins monitor the platform. AI tools handle notes, quizzes and answer checking; sign-in is by Google.</p></div>
-                  <div><h4>Result</h4><p>A full three-role workflow with payments, progress tracking, quizzes, analytics and AI assistance in one product.</p></div>
-                </div>
-                <p class="case__stack">Built with React 19, Vite, Tailwind CSS, Node.js, Express, MongoDB, Stripe, Google OAuth.</p>
-              </div></div>
-            </div>
-          </div>
-        </li>
-
-        <li class="proj" id="p-upimesh" data-i="5" data-fx="wipe-rl">
-          <div class="proj__pin">
-            <div class="wrap proj__inner">
-              <p class="proj__meta"><span class="proj__year">2026</span><span class="proj__role">Secure offline payment simulation over mesh networking. Backend engineer.</span></p>
-              <h3 class="proj__title" aria-label="Offline UPI Mesh"><span class="line"><span>Offline UPI Mesh</span></span></h3>
-              <span class="proj__rule" aria-hidden="true"><i></i></span>
-              <p class="proj__line">Payments that survive losing the network: encrypted packets hop device to device until one reaches the internet.</p>
-              <p class="proj__actions">
-                <button class="btn roll proj__open" type="button" aria-expanded="false" aria-controls="case-5" data-label="Read the case" data-label-open="Close the case"><span>Read the case</span></button>
-                <span class="proj__links">
-                <a href="docs/upimesh.html">Read the docs</a>
-                <a href="https://github.com/AIZEN-Hado/Offline_upi" target="_blank" rel="noopener">Source on GitHub</a>
-                </span>
-              </p>
-              <div class="proj__case" id="case-5"><div class="proj__clip">
-                <div class="case__cols">
-                  <div><h4>Problem</h4><p>Digital payments fail completely without internet access, a real gap in low-connectivity regions.</p></div>
-                  <div><h4>Approach</h4><p>A Spring Boot backend that simulates offline UPI payments. Each transaction is encrypted (RSA and AES-GCM), wrapped in a TTL-bound mesh packet and gossiped device to device until a bridge device with internet relays it to the server for settlement.</p></div>
-                  <div><h4>Result</h4><p>An end-to-end, cryptographically secure payment flow that survives total network loss on the sender’s side, with gossip-based packet propagation.</p></div>
-                </div>
-                <p class="case__stack">Built with Java, Spring Boot, RSA and AES-GCM, mesh networking, gossip protocol.</p>
-              </div></div>
-            </div>
-          </div>
-        </li>
-
-        <li class="proj" id="p-allears" data-i="6" data-fx="pop">
-          <div class="proj__pin">
-            <div class="wrap proj__inner">
-              <p class="proj__meta"><span class="proj__year">2026</span><span class="proj__role">Spotify-inspired streaming app. Mobile developer.</span></p>
-              <h3 class="proj__title" aria-label="All-Ears"><span class="line"><span>All-Ears</span></span></h3>
-              <span class="proj__rule" aria-hidden="true"><i></i></span>
-              <p class="proj__line">A music streaming app with listener, artist and admin roles. My first Android app, shipped end to end.</p>
-              <p class="proj__actions">
-                <button class="btn roll proj__open" type="button" aria-expanded="false" aria-controls="case-6" data-label="Read the case" data-label-open="Close the case"><span>Read the case</span></button>
-                <span class="proj__links">
-                <a href="docs/allears.html">Read the docs</a>
-                <a href="https://github.com/AIZEN-Hado/ALL-EARS" target="_blank" rel="noopener">Source on GitHub</a>
-                </span>
-              </p>
-              <div class="proj__case" id="case-6"><div class="proj__clip">
-                <div class="case__cols">
-                  <div><h4>Problem</h4><p>A real music platform means solving auth, roles, playback, uploads, moderation and analytics together. It’s a full product, not a tutorial app.</p></div>
-                  <div><h4>Approach</h4><p>A React Native and Expo app with Google sign-in and role-based access for listeners, artists and admins. Playback has queue, shuffle and repeat; artists upload tracks with cover art; admins approve content and manage users. Everything runs on Firebase.</p></div>
-                  <div><h4>Result</h4><p>My first Android app, shipped end to end: authentication, audio playback and queue management, role-based navigation, and a larger React Native codebase kept in order.</p></div>
-                </div>
-                <p class="case__stack">Built with React Native, Expo 54, TypeScript, Expo Router, NativeWind, Firebase, Expo AV.</p>
-              </div></div>
-            </div>
-          </div>
-        </li>
-
-        <li class="proj" id="p-fisherman" data-i="7" data-fx="slide-r">
-          <div class="proj__pin">
-            <div class="wrap proj__inner">
-              <p class="proj__meta"><span class="proj__year">2026</span><span class="proj__role">Regression gate for AI agents. Creator and maintainer.</span></p>
-              <h3 class="proj__title" aria-label="Fisherman"><span class="line"><span>Fisherman</span></span></h3>
-              <span class="proj__rule" aria-hidden="true"><i></i></span>
-              <p class="proj__line">CI for LLM agents. It tells a real regression from noise before you merge.</p>
-              <p class="proj__actions">
-                <button class="btn roll proj__open" type="button" aria-expanded="false" aria-controls="case-7" data-label="Read the case" data-label-open="Close the case"><span>Read the case</span></button>
-                <span class="proj__links">
-                <a href="https://fisherman.fizzmoth.dev/" target="_blank" rel="noopener">Live demo</a>
-                <a href="https://github.com/AIZEN-Hado/Fisherman" target="_blank" rel="noopener">Source on GitHub</a>
-                </span>
-              </p>
-              <div class="proj__case" id="case-7"><div class="proj__clip">
-                <div class="case__cols">
-                  <div><h4>Problem</h4><p>Agents break silently. Changing a prompt, swapping a model or editing a tool can shift behaviour, and unit tests can’t say whether things got worse because agent behaviour is probabilistic and multi-turn.</p></div>
-                  <div><h4>Approach</h4><p>Replay the same eval suite on the old and new version, then let statistics decide. McNemar’s exact test sets the verdict and a paired bootstrap reports the effect size. Cases mix deterministic rules with an LLM judge that is itself scored against a human-labelled set. Simulated users with hidden goals, including adversarial ones, test multi-turn behaviour.</p></div>
-                  <div><h4>Result</h4><p>A merge gate that exits 2 on a significant regression, runs in GitHub Actions and works with any LiteLLM provider. Runs are traced with OpenTelemetry into SQLite, a read-only dashboard computes the same verdict as CI, and an offline suite of 359 tests needs no API keys.</p></div>
-                </div>
+                <h4>Problem</h4>
+                <p>Agents break silently. Changing a prompt, swapping a model or editing a tool can shift behaviour, and unit tests can’t say whether things got worse because agent behaviour is probabilistic and multi-turn.</p>
+                <h4>Approach</h4>
+                <p>Replay the same eval suite on the old and new version, then let statistics decide. McNemar’s exact test sets the verdict and a paired bootstrap reports the effect size. Cases mix deterministic rules with an LLM judge that is itself scored against a human-labelled set. Simulated users with hidden goals, including adversarial ones, test multi-turn behaviour.</p>
+                <h4>Result</h4>
+                <p>A merge gate that exits 2 on a significant regression, runs in GitHub Actions and works with any LiteLLM provider. Runs are traced with OpenTelemetry into SQLite, a read-only dashboard computes the same verdict as CI, and an offline suite of 359 tests needs no API keys.</p>
                 <p class="case__stack">Built with Python, OpenTelemetry, SQLite, LiteLLM, FastAPI, McNemar and bootstrap statistics, GitHub Actions.</p>
               </div></div>
             </div>
           </div>
         </li>
 
-        <li class="proj" id="p-lazyform" data-i="8" data-fx="wipe-y">
-          <div class="proj__pin">
-            <div class="wrap proj__inner">
-              <p class="proj__meta"><span class="proj__year">2026</span><span class="proj__role">Autofill for job portals. Solo developer.</span></p>
-              <h3 class="proj__title" aria-label="LazyForm"><span class="line"><span>LazyForm</span></span></h3>
-              <span class="proj__rule" aria-hidden="true"><i></i></span>
-              <p class="proj__line">A Chrome extension that fills job applications from a profile you save once.</p>
+        <li class="proj" id="p-athenaaero" data-stop="radar">
+          <div class="wrap proj__grid">
+            <div class="proj__fig" aria-hidden="true"><div class="slot"><div class="slot__space"></div><p class="slot__cap">Drawn as radar range rings, with one clean track fused from scattered detections.</p></div></div>
+            <div class="proj__text">
+              <p class="proj__meta"><span class="proj__year">2026</span> <span>3D perception and sensor fusion.</span></p>
+              <h3 class="proj__title">AthenaAero</h3>
+              <p class="proj__line">LiDAR, mmWave radar and a fisheye camera track a recorded drone flight on three different clocks.</p>
+              <dl class="ledger">
+              <div><dt>Coverage within 2 m</dt><dd>83.9%</dd></div>
+              <div><dt>Matched-position RMSE</dt><dd>0.761 m</dd></div>
+              <div><dt>Tracker p99</dt><dd>12.04 ms to 6.15 ms</dd></div>
+              </dl>
               <p class="proj__actions">
-                <button class="btn roll proj__open" type="button" aria-expanded="false" aria-controls="case-8" data-label="Read the case" data-label-open="Close the case"><span>Read the case</span></button>
-                <span class="proj__links">
-                <a href="https://github.com/AIZEN-Hado/LazyForm" target="_blank" rel="noopener">Source on GitHub</a>
-                </span>
+                <button class="btn roll proj__open" type="button" aria-expanded="false" aria-controls="case-2" data-label="Read the case" data-label-open="Close the case"><span>Read the case</span></button>
+              <a href="https://athenaaero.fizzmoth.dev/" target="_blank" rel="noopener">Live flight replay</a>
+              <a href="docs/athenaaero.html">Technical notes</a>
+              <a href="https://github.com/AIZEN-Hado/AthenaAero" target="_blank" rel="noopener">Source on GitHub</a>
               </p>
-              <div class="proj__case" id="case-8"><div class="proj__clip">
-                <div class="case__cols">
-                  <div><h4>Problem</h4><p>Every job portal asks for the same name, work history and “Are you authorized to work?” answer, and every portal words and lays them out differently.</p></div>
-                  <div><h4>Approach</h4><p>You save a profile once. On an application the extension reads each question from its label, ARIA text, placeholder and section heading, works out what it asks, and fills it. Auto-apply mode carries on through every step and page until you press Stop. It never submits, never ticks consent boxes and never overwrites what you typed.</p></div>
-                  <div><h4>Result</h4><p>A Manifest V3 extension where all data stays in the browser, with no server and no network calls. 111 Playwright checks run the real extension in Chromium against Greenhouse-, Lever- and React-style forms, multi-step pages and a hostile page.</p></div>
-                </div>
-                <p class="case__stack">Built with JavaScript, Chrome Manifest V3, chrome.storage, Playwright.</p>
+              <div class="proj__case" id="case-2"><div class="proj__clip">
+                <h4>Problem</h4>
+                <p>The three sensors report different measurements at different times. The tracker has to place them on the same clock and estimate one trajectory through clutter and missed detections.</p>
+                <h4>Approach</h4>
+                <p>I calibrated the sensors against Leica ground truth and used an asynchronous extended Kalman filter to update position and velocity. I evaluated six sensor combinations on the remaining 70% of the Mavic3 recording.</p>
+                <h4>Result</h4>
+                <p>Three-sensor fusion reached 83.9% coverage within 2 m and 0.761 m matched-position RMSE in the showcased run. In a separate two-core benchmark, batched Jacobians cut tracker p99 from 12.04 ms to 6.15 ms.</p>
+                <p class="case__stack">Built with Python, PyTorch, NumPy, SciPy, RF-DETR, ONNX Runtime, TensorRT and Rerun. The browser replay runs on Cloudflare Workers.</p>
               </div></div>
             </div>
           </div>
         </li>
 
-        <li class="proj" id="p-loadbalancer" data-i="9" data-fx="split">
-          <div class="proj__pin">
-            <div class="wrap proj__inner">
-              <p class="proj__meta"><span class="proj__year">2026</span><span class="proj__role">Priority-aware fleet allocation. Solo developer.</span></p>
-              <h3 class="proj__title" aria-label="Dispatch Load Balancer"><span class="line"><span>Dispatch Load</span></span><span class="line"><span>Balancer</span></span></h3>
-              <span class="proj__rule" aria-hidden="true"><i></i></span>
-              <p class="proj__line">A REST service that assigns delivery orders to vehicles by priority and capacity, and plans short routes.</p>
+        <li class="proj" id="p-upimesh" data-stop="mesh">
+          <div class="wrap proj__grid">
+            <div class="proj__fig" aria-hidden="true"><div class="slot"><div class="slot__space"></div><p class="slot__cap">Drawn as five phones passing a payment from hand to hand.</p></div></div>
+            <div class="proj__text">
+              <p class="proj__meta"><span class="proj__year">2026</span> <span>Secure offline payment simulation over mesh networking. Backend engineer.</span></p>
+              <h3 class="proj__title"><span class="line">Offline</span> <span class="line">UPI Mesh</span></h3>
+              <p class="proj__line">Payments that survive losing the network: encrypted packets hop device to device until one reaches the internet.</p>
+              <dl class="ledger">
+              <div><dt>Encryption</dt><dd>RSA and AES-GCM</dd></div>
+              <div><dt>Travels by</dt><dd>Gossip, in TTL-bound packets</dd></div>
+              <div><dt>Settles through</dt><dd>A bridge device with internet</dd></div>
+              </dl>
               <p class="proj__actions">
-                <button class="btn roll proj__open" type="button" aria-expanded="false" aria-controls="case-9" data-label="Read the case" data-label-open="Close the case"><span>Read the case</span></button>
-                <span class="proj__links">
-                <a href="https://github.com/AIZEN-Hado/LoadBALANCER" target="_blank" rel="noopener">Source on GitHub</a>
-                </span>
+                <button class="btn roll proj__open" type="button" aria-expanded="false" aria-controls="case-3" data-label="Read the case" data-label-open="Close the case"><span>Read the case</span></button>
+              <a href="docs/upimesh.html">Read the docs</a>
+              <a href="https://github.com/AIZEN-Hado/Offline_upi" target="_blank" rel="noopener">Source on GitHub</a>
               </p>
-              <div class="proj__case" id="case-9"><div class="proj__clip">
-                <div class="case__cols">
-                  <div><h4>Problem</h4><p>Orders have priorities and weights, vehicles have capacities and positions, and the fleet can’t carry everything. Higher-priority orders must win, and nothing may exceed a vehicle’s capacity.</p></div>
-                  <div><h4>Approach</h4><p>Orders are placed HIGH, then MEDIUM, then LOW onto the vehicle and route position that adds the least Haversine distance. A bounded swap pass trades one order for unassigned ones that fit, and 2-opt shortens each route. The optimizer is pure and deterministic, so the same data always gives the same plan.</p></div>
-                  <div><h4>Result</h4><p>On the official 30 orders and 5 vehicles it places all 12 HIGH, all 8 MEDIUM and 4 of 10 LOW orders, filling every vehicle to capacity, and lists the 6 it can’t carry with a reason. 16 unit and 6 PostgreSQL integration tests pass.</p></div>
-                </div>
+              <div class="proj__case" id="case-3"><div class="proj__clip">
+                <h4>Problem</h4>
+                <p>Digital payments fail completely without internet access, a real gap in low-connectivity regions.</p>
+                <h4>Approach</h4>
+                <p>A Spring Boot backend that simulates offline UPI payments. Each transaction is encrypted (RSA and AES-GCM), wrapped in a TTL-bound mesh packet and gossiped device to device until a bridge device with internet relays it to the server for settlement.</p>
+                <h4>Result</h4>
+                <p>An end-to-end, cryptographically secure payment flow that survives total network loss on the sender’s side, with gossip-based packet propagation.</p>
+                <p class="case__stack">Built with Java, Spring Boot, RSA and AES-GCM, mesh networking, gossip protocol.</p>
+              </div></div>
+            </div>
+          </div>
+        </li>
+
+        <li class="proj" id="p-loadbalancer" data-stop="balancer">
+          <div class="wrap proj__grid">
+            <div class="proj__fig" aria-hidden="true"><div class="slot"><div class="slot__space"></div><p class="slot__cap">Drawn as orders coming in, one balancer, and vehicles sharing the load.</p></div></div>
+            <div class="proj__text">
+              <p class="proj__meta"><span class="proj__year">2026</span> <span>Priority-aware fleet allocation. Solo developer.</span></p>
+              <h3 class="proj__title"><span class="line">Dispatch Load</span> <span class="line">Balancer</span></h3>
+              <p class="proj__line">A REST service that assigns delivery orders to vehicles by priority and capacity, and plans short routes.</p>
+              <dl class="ledger">
+              <div><dt>Orders placed</dt><dd>24 of 30, most urgent first</dd></div>
+              <div><dt>Vehicles</dt><dd>5 of 5 filled to capacity</dd></div>
+              <div><dt>Tests passing</dt><dd>16 unit, 6 integration</dd></div>
+              </dl>
+              <p class="proj__actions">
+                <button class="btn roll proj__open" type="button" aria-expanded="false" aria-controls="case-4" data-label="Read the case" data-label-open="Close the case"><span>Read the case</span></button>
+              <a href="https://github.com/AIZEN-Hado/LoadBALANCER" target="_blank" rel="noopener">Source on GitHub</a>
+              </p>
+              <div class="proj__case" id="case-4"><div class="proj__clip">
+                <h4>Problem</h4>
+                <p>Orders have priorities and weights, vehicles have capacities and positions, and the fleet can’t carry everything. Higher-priority orders must win, and nothing may exceed a vehicle’s capacity.</p>
+                <h4>Approach</h4>
+                <p>Orders are placed HIGH, then MEDIUM, then LOW onto the vehicle and route position that adds the least Haversine distance. A bounded swap pass trades one order for unassigned ones that fit, and 2-opt shortens each route. The optimizer is pure and deterministic, so the same data always gives the same plan.</p>
+                <h4>Result</h4>
+                <p>On the official 30 orders and 5 vehicles it places all 12 HIGH, all 8 MEDIUM and 4 of 10 LOW orders, filling every vehicle to capacity, and lists the 6 it can’t carry with a reason. 16 unit and 6 PostgreSQL integration tests pass.</p>
                 <p class="case__stack">Built with Java 21, Spring Boot 3.5, PostgreSQL 16, Flyway, springdoc (Swagger UI), JUnit 5, Docker Compose.</p>
               </div></div>
             </div>
           </div>
         </li>
 
-        <li class="proj" id="p-athenaaero" data-i="10" data-fx="split">
-          <div class="proj__pin">
-            <div class="wrap proj__inner">
-              <p class="proj__meta"><span class="proj__year">2026</span><span class="proj__role">3D perception and sensor fusion.</span></p>
-              <h3 class="proj__title" aria-label="AthenaAero"><span class="line"><span>AthenaAero</span></span></h3>
-              <span class="proj__rule" aria-hidden="true"><i></i></span>
-              <p class="proj__line">LiDAR, mmWave radar and a fisheye camera track a recorded drone flight on three different clocks.</p>
+        <li class="proj" id="p-lazyform" data-stop="form">
+          <div class="wrap proj__grid">
+            <div class="proj__fig" aria-hidden="true"><div class="slot"><div class="slot__space"></div><p class="slot__cap">Drawn as a short form, filling itself in.</p></div></div>
+            <div class="proj__text">
+              <p class="proj__meta"><span class="proj__year">2026</span> <span>Autofill for job portals. Solo developer.</span></p>
+              <h3 class="proj__title">LazyForm</h3>
+              <p class="proj__line">A Chrome extension that fills job applications from a profile you save once.</p>
+              <dl class="ledger">
+              <div><dt>Checks in a real browser</dt><dd>111 with Playwright</dd></div>
+              <div><dt>Your data</dt><dd>Never leaves the browser</dd></div>
+              <div><dt>Submitting</dt><dd>Always left to you</dd></div>
+              </dl>
               <p class="proj__actions">
-                <button class="btn roll proj__open" type="button" aria-expanded="false" aria-controls="case-10" data-label="Read the case" data-label-open="Close the case"><span>Read the case</span></button>
-                <span class="proj__links">
-                  <a href="https://athenaaero.fizzmoth.dev/" target="_blank" rel="noopener">Live flight replay</a>
-                  <a href="docs/athenaaero.html">Technical notes</a>
-                  <a href="https://github.com/AIZEN-Hado/AthenaAero" target="_blank" rel="noopener">Source on GitHub</a>
-                </span>
+                <button class="btn roll proj__open" type="button" aria-expanded="false" aria-controls="case-5" data-label="Read the case" data-label-open="Close the case"><span>Read the case</span></button>
+              <a href="https://github.com/AIZEN-Hado/LazyForm" target="_blank" rel="noopener">Source on GitHub</a>
               </p>
-              <div class="proj__case" id="case-10"><div class="proj__clip">
-                <div class="case__cols">
-                  <div><h4>Problem</h4><p>The three sensors report different measurements at different times. The tracker has to place them on the same clock and estimate one trajectory through clutter and missed detections.</p></div>
-                  <div><h4>Approach</h4><p>I calibrated the sensors against Leica ground truth and used an asynchronous extended Kalman filter to update position and velocity. I evaluated six sensor combinations on the remaining 70% of the Mavic3 recording.</p></div>
-                  <div><h4>Result</h4><p>Three-sensor fusion reached 83.9% coverage within 2 m and 0.761 m matched-position RMSE in the showcased run. In a separate two-core benchmark, batched Jacobians cut tracker p99 from 12.04 ms to 6.15 ms.</p></div>
-                </div>
-                <p class="case__stack">Built with Python, PyTorch, NumPy, SciPy, RF-DETR, ONNX Runtime, TensorRT and Rerun. The browser replay runs on Cloudflare Workers.</p>
+              <div class="proj__case" id="case-5"><div class="proj__clip">
+                <h4>Problem</h4>
+                <p>Every job portal asks for the same name, work history and “Are you authorized to work?” answer, and every portal words and lays them out differently.</p>
+                <h4>Approach</h4>
+                <p>You save a profile once. On an application the extension reads each question from its label, ARIA text, placeholder and section heading, works out what it asks, and fills it. Auto-apply mode carries on through every step and page until you press Stop. It never submits, never ticks consent boxes and never overwrites what you typed.</p>
+                <h4>Result</h4>
+                <p>A Manifest V3 extension where all data stays in the browser, with no server and no network calls. 111 Playwright checks run the real extension in Chromium against Greenhouse-, Lever- and React-style forms, multi-step pages and a hostile page.</p>
+                <p class="case__stack">Built with JavaScript, Chrome Manifest V3, chrome.storage, Playwright.</p>
               </div></div>
             </div>
           </div>
@@ -399,104 +269,133 @@
     </section>
 
     <!-- ========================== SKILLS ========================== -->
-    <section class="skills" id="skills" data-section="skills">
-      <div class="wrap">
-        <h2 class="h2 rv"><span>Skills</span></h2>
-        <div class="skills__grid" id="skillmap">
-          <div class="skillset" data-i="11">
-            <h3>AI and ML systems</h3>
-            <ul class="sk-list">
-              <li><button class="sk" type="button" aria-pressed="false" data-used="0">LangGraph</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="">LlamaIndex</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="0">Advanced RAG</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="0">GraphRAG</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="0">Multi-agent systems</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="">MCP</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="10">PyTorch</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="10">Sensor fusion</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="10">TensorRT</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="">Transformers</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="">Hugging Face</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="">PEFT and LoRA</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="">vLLM</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="0">Ollama</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="">Agents SDK</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="7">LLM evals</button></li>
-            </ul>
+    <section class="skills" id="skills" data-nav="skills">
+      <div class="wrap skills__grid">
+        <div class="skills__text">
+          <h2 class="h2">Skills</h2>
+          <div class="skillmap" id="skillmap">
+            <div class="skillset" data-stop="net">
+              <h3>AI and ML systems</h3>
+              <ul class="sk-list">
+                <li><button class="sk" type="button" aria-pressed="false" data-used="0">LangGraph</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="">LlamaIndex</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="0">Advanced RAG</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="0">GraphRAG</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="0">Multi-agent systems</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="">MCP</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="2">PyTorch</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="2">Sensor fusion</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="2">TensorRT</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="">Transformers</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="">Hugging Face</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="">PEFT and LoRA</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="">vLLM</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="0">Ollama</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="">Agents SDK</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="1">LLM evals</button></li>
+              </ul>
+            </div>
+            <div class="skillset" data-stop="db">
+              <h3>Backend and APIs</h3>
+              <ul class="sk-list">
+                <li><button class="sk" type="button" aria-pressed="false" data-used="1 2">Python</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="3 4">Java</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="">TypeScript</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="0 1">FastAPI</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="3 4">Spring Boot</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="">Node.js</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="">Express</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="4">PostgreSQL</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="">MongoDB</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="">Qdrant</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="">Redis</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="0">FAISS</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="">REST</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="">JWT auth</button></li>
+              </ul>
+            </div>
+            <div class="skillset" data-stop="browser">
+              <h3>Frontend</h3>
+              <ul class="sk-list">
+                <li><button class="sk" type="button" aria-pressed="false" data-used="">React</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="">React Native</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="">Vite</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="">Tailwind CSS</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="2 5">HTML, CSS, JavaScript</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="">Responsive layout</button></li>
+              </ul>
+            </div>
+            <div class="skillset" data-stop="cloud">
+              <h3>Cloud and tools</h3>
+              <ul class="sk-list">
+                <li><button class="sk" type="button" aria-pressed="false" data-used="4">Docker</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="">Kubernetes</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="">AWS: EC2, VPC, IAM, S3</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="">Git</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="">Linux</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="">Stripe</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="">OAuth</button></li>
+                <li><button class="sk" type="button" aria-pressed="false" data-used="2">Cloudflare Workers</button></li>
+              </ul>
+            </div>
           </div>
-          <div class="skillset" data-i="12">
-            <h3>Backend and APIs</h3>
-            <ul class="sk-list">
-              <li><button class="sk" type="button" aria-pressed="false" data-used="7 10">Python</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="5 9">Java</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="1 6">TypeScript</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="0 7">FastAPI</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="5 9">Spring Boot</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="3 4">Node.js</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="3 4">Express</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="9">PostgreSQL</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="3 4">MongoDB</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="">Qdrant</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="">Redis</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="0">FAISS</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="">REST</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="3">JWT auth</button></li>
-            </ul>
-          </div>
-          <div class="skillset" data-i="13">
-            <h3>Frontend</h3>
-            <ul class="sk-list">
-              <li><button class="sk" type="button" aria-pressed="false" data-used="3 4">React</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="6">React Native</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="4">Vite</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="3 4">Tailwind CSS</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="8 10">HTML, CSS, JavaScript</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="">Responsive layout</button></li>
-            </ul>
-          </div>
-          <div class="skillset" data-i="14">
-            <h3>Cloud and tools</h3>
-            <ul class="sk-list">
-              <li><button class="sk" type="button" aria-pressed="false" data-used="9">Docker</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="">Kubernetes</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="">AWS: EC2, VPC, IAM, S3</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="">Git</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="">Linux</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="4">Stripe</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="4">OAuth</button></li>
-              <li><button class="sk" type="button" aria-pressed="false" data-used="10">Cloudflare Workers</button></li>
-            </ul>
+          <div class="skfoot">
+            <p class="skread" id="skread" aria-live="polite">Pick a skill to see where it shipped, or a project to see what it was built with.</p>
+            <ol class="skrail" id="skrail" aria-label="Projects">
+              <li><button class="skp" type="button" aria-pressed="false" data-p="0" data-shape="doc"><i aria-hidden="true"></i><span>PolicyPilot AI</span></button></li>
+              <li><button class="skp" type="button" aria-pressed="false" data-p="1" data-shape="fish"><i aria-hidden="true"></i><span>Fisherman</span></button></li>
+              <li><button class="skp" type="button" aria-pressed="false" data-p="2" data-shape="radar"><i aria-hidden="true"></i><span>AthenaAero</span></button></li>
+              <li><button class="skp" type="button" aria-pressed="false" data-p="3" data-shape="mesh"><i aria-hidden="true"></i><span>Offline UPI Mesh</span></button></li>
+              <li><button class="skp" type="button" aria-pressed="false" data-p="4" data-shape="balancer"><i aria-hidden="true"></i><span>Dispatch Load Balancer</span></button></li>
+              <li><button class="skp" type="button" aria-pressed="false" data-p="5" data-shape="form"><i aria-hidden="true"></i><span>LazyForm</span></button></li>
+            </ol>
           </div>
         </div>
-        <p class="skread" id="skread" aria-live="polite">Pick a skill to see where it shipped, or a project to see what it was built with.</p>
-        <div class="skmap">
-          <ol class="skrail" aria-label="Projects">
-            <li><button class="skp" type="button" aria-pressed="false" data-p="0"><i aria-hidden="true"></i><span>PolicyPilot AI</span></button></li>
-            <li><button class="skp" type="button" aria-pressed="false" data-p="1"><i aria-hidden="true"></i><span>SemiGit</span></button></li>
-            <li><button class="skp" type="button" aria-pressed="false" data-p="2"><i aria-hidden="true"></i><span>ProvChain</span></button></li>
-            <li><button class="skp" type="button" aria-pressed="false" data-p="3"><i aria-hidden="true"></i><span>InterviewIQ</span></button></li>
-            <li><button class="skp" type="button" aria-pressed="false" data-p="4"><i aria-hidden="true"></i><span>ClasslyAI</span></button></li>
-            <li><button class="skp" type="button" aria-pressed="false" data-p="5"><i aria-hidden="true"></i><span>Offline UPI Mesh</span></button></li>
-            <li><button class="skp" type="button" aria-pressed="false" data-p="6"><i aria-hidden="true"></i><span>All-Ears</span></button></li>
-            <li><button class="skp" type="button" aria-pressed="false" data-p="7"><i aria-hidden="true"></i><span>Fisherman</span></button></li>
-            <li><button class="skp" type="button" aria-pressed="false" data-p="8"><i aria-hidden="true"></i><span>LazyForm</span></button></li>
-            <li><button class="skp" type="button" aria-pressed="false" data-p="9"><i aria-hidden="true"></i><span>Dispatch Load Balancer</span></button></li>
-            <li><button class="skp" type="button" aria-pressed="false" data-p="10"><i aria-hidden="true"></i><span>AthenaAero</span></button></li>
-          </ol>
+        <div class="skills__fig" aria-hidden="true"><div class="slot"><div class="slot__space"></div></div></div>
+      </div>
+    </section>
+
+    <!-- ========================== ABOUT ========================== -->
+    <section class="about" id="about" data-nav="about" data-stop="dial">
+      <div class="wrap about__grid">
+        <div class="about__fig" aria-hidden="true"><div class="slot"><div class="slot__space"></div></div></div>
+        <div class="about__text">
+          <h2 class="h2">About</h2>
+          <p>My work covers LLM applications, retrieval-augmented generation, GraphRAG, multi-agent orchestration and the distributed backends that keep them running. I care about the whole stack: the model, the retrieval layer, the API and the infrastructure underneath.</p>
+          <p>Whether it’s a claims engine that adjudicates in seconds or a merge gate that tells a regression from noise, I design for latency, consistency and reliability, and I report what I measured.</p>
+          <dl class="ledger ledger--plain">
+            <div><dt>Studying</dt><dd>Computer science at VIT Bhopal, class of 2026</dd></div>
+            <div><dt>Building</dt><dd>LLM agents, retrieval and fine-tuning</dd></div>
+            <div><dt>Open to</dt><dd>AI systems, applied AI and backend roles</dd></div>
+          </dl>
+          <div class="principles">
+            <h3>Measure the outcome</h3>
+            <p>Production-oriented from day one. Every system targets something measurable: review time from hours to seconds, 83.9% tracking coverage within 2 m, tracker p99 from 12 ms to 6. If it can’t be measured, it isn’t done.</p>
+            <h3>Write it down</h3>
+            <p>Clear written communication and an async-friendly workflow. I document architecture decisions and keep APIs predictable, so another engineer can pick the system up without a walkthrough.</p>
+            <h3>Learn by building</h3>
+            <p>The AI stack changes monthly, so I stay current by shipping with it: GraphRAG before it was standard, MCP early, and statistical tests for agents instead of a hunch.</p>
+          </div>
         </div>
       </div>
     </section>
 
     <!-- ========================== CONTACT ========================== -->
-    <section class="contact" id="contact" data-section="contact">
+    <section class="contact" id="contact" data-nav="contact" data-stop="plane">
       <div class="contact__bg" aria-hidden="true"></div>
-      <div class="wrap contact__inner">
-        <h2 class="h2 contact__title rv"><span>Hiring for AI systems, applied AI or backend work? Write to me.</span></h2>
-        <a class="contact__mail" href="mailto:yashchauhan2905@gmail.com">yashchauhan2905@gmail.com</a>
-        <p class="contact__links">
-          <a href="https://github.com/AIZEN-Hado" target="_blank" rel="noopener">GitHub</a>
-          <a href="https://linkedin.com/in/aizen29" target="_blank" rel="noopener">LinkedIn</a>
-        </p>
+      <canvas class="ground ground--ledge" id="ground2" data-pane="g2" aria-hidden="true"></canvas>
+      <div class="wrap contact__grid">
+        <div class="contact__text">
+          <h2 class="h2 contact__title">Hiring for AI systems, applied AI or backend work? Write to me.</h2>
+        </div>
+        <div class="contact__fig" aria-hidden="true"><div class="slot"><div class="slot__space"></div></div></div>
+        <div class="contact__ways">
+          <a class="contact__mail" href="mailto:yashchauhan2905@gmail.com">yashchauhan2905@gmail.com</a>
+          <p class="contact__links">
+            <a href="https://github.com/AIZEN-Hado" target="_blank" rel="noopener">GitHub</a>
+            <a href="https://linkedin.com/in/aizen29" target="_blank" rel="noopener">LinkedIn</a>
+          </p>
+        </div>
       </div>
       <footer class="foot wrap">
         <span>© 2026 Yashsingh Chauhan. VIT Bhopal.</span>
@@ -505,10 +404,7 @@
     </section>
   </main>
 
-  <!-- A caption for the figure, like the one under a chart in a paper. -->
-  <p class="caption" id="caption" aria-hidden="true"><b>Figure.</b> <span class="caption__t">About 8,000 points in a three-dimensional space, each one a fragment of my work. The eleven projects wind down a helix. Your cursor is a query: its nearest points light up.</span></p>
-
-  <noscript><style>.intro__name .line > span { transform: none; }</style></noscript>
+  <script src="js/ambience.js" defer></script>
   <script src="js/main.js" defer></script>
 </body>
 </html>

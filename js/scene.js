@@ -1,36 +1,36 @@
 /* ============================================================================
    scene.js — "the figure"
 
-   About 8,000 points in a 3D latent space, drawn on a plain 2D canvas with our
-   own perspective projection (no WebGL). Each cluster is one body of work; its
-   shape hints at what the project does. Scrolling flies the camera from cluster
-   to cluster, the cursor acts as a retrieval query (its nearest points light up),
-   and the contact section flips the figure from ink-on-paper to paper-on-cobalt.
+   One body of points that reshapes itself into whatever is being read: the six
+   projects orbiting the portrait, then each project's own drawing, the skills,
+   and a paper plane at the end. Plain 2D canvas with its own small perspective
+   projection, no WebGL.
 
-   Runs in a Worker on an OffscreenCanvas when the browser allows it, so page
-   work never steals frames from the canvas. Otherwise the same code runs on the
-   main thread (see main.js). Frame timing is delta-time based, so motion looks
-   identical at 60, 120 or 240 Hz. A small governor trims point count and pixel
-   ratio if frames start to miss the detected refresh rate.
+   How it works
+   - Every shape (SHAPES) is drawn with strokes and halftone fills, sampled to dots.
+   - Every dot in the body has a place in every shape. Dots travel in short runs
+     (CHUNK) matched to the nearest run of the next shape, so lines bend into lines
+     instead of dissolving into a cloud.
+   - Each dot is on a critically damped spring to its place, so a change of mind
+     half-way (scrolling back, hovering something else) just redirects it, and the
+     figure always finishes as a whole shape wherever the page is left.
+   - The page (main.js) sends "stops": the free space beside each section. The
+     figure fits itself to that space, lives inside it while the section is read, and
+     flies to the next one when the reading moves on.
+
+   Runs in a Web Worker on OffscreenCanvas, so scrolling never waits for it; browsers
+   without that run the same code on the page. Nothing is drawn while the figure is off
+   screen. Motion is time-based, the same at 60, 120 or 240 Hz.
    ========================================================================== */
 (function (root) {
   'use strict';
 
   var TAU = Math.PI * 2;
   function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }
-  function lerp(a, b, t) { return a + (b - a) * t; }
   function smooth(t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }
-  function easeOut(t) { t = clamp(t, 0, 1); return 1 - Math.pow(1 - t, 3); }
 
   /* ---- palette (kept in step with css/site.css) ---- */
-  var INK = [16, 19, 38];
-  var COBALT = [44, 62, 245];
-  var PAPER = [233, 235, 240];
-  var WHITE = [255, 255, 255];
-  function mix(a, b, t) {
-    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-  }
-  function rgb(c) { return 'rgb(' + (c[0] | 0) + ',' + (c[1] | 0) + ',' + (c[2] | 0) + ')'; }
+  var INK = '16,19,38', COBALT = '44,62,245', PAPER = '233,235,240', WHITE = '255,255,255';
 
   /* ---- deterministic randomness, so the figure is the same on every visit ---- */
   function rng(seed) {
@@ -42,77 +42,9 @@
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   }
-  function gauss(R) {
-    var u = 0;
-    while (u === 0) u = R();
-    return Math.sqrt(-2 * Math.log(u)) * Math.cos(TAU * R());
-  }
 
-  /* ==========================================================================
-     World
-
-     Every cluster is drawn as a recognisable object, not a cloud: its outline
-     is sampled at an even spacing, joined by hairlines, and a few interior dots
-     give it body. Shapes are authored in their own frame (x right, y up, z
-     toward the viewer) and placed so that frame faces the camera's parked view.
-     ========================================================================== */
-  var CLUSTERS = [
-    { name: 'PolicyPilot AI', shape: 'doc' },
-    { name: 'SemiGit', shape: 'git' },
-    { name: 'ProvChain', shape: 'cubes' },
-    { name: 'InterviewIQ', shape: 'bubbles' },
-    { name: 'ClasslyAI', shape: 'cap' },
-    { name: 'Offline UPI Mesh', shape: 'mesh' },
-    { name: 'All-Ears', shape: 'phones' },
-    { name: 'Fisherman', shape: 'fish' },
-    { name: 'LazyForm', shape: 'form' },
-    { name: 'Dispatch Load Balancer', shape: 'balancer' },
-    { name: 'AthenaAero', shape: 'radar' },
-    { name: 'AI and ML systems', shape: 'net' },
-    { name: 'Backend and APIs', shape: 'db' },
-    { name: 'Frontend', shape: 'browser' },
-    { name: 'Cloud and tools', shape: 'cloud' }
-  ];
-  var NPROJ = 11;
-  var WALL_R = 58, WALL_RINGS = 17, WALL_N = 48;
-
-  // Projects wind down a helix; the four skills are stacked in a column below it, facing the camera.
-  var SKY = -70;   // height of the skills column
-  (function placeClusters() {
-    var i, k;
-    for (i = 0; i < NPROJ; i++) {
-      var a = i * 0.92 + 0.4;
-      CLUSTERS[i].c = [17 * Math.cos(a), 20 - i * 6.5, 17 * Math.sin(a)];
-      CLUSTERS[i].out = [Math.cos(a), 0, Math.sin(a)];
-      CLUSTERS[i].right = [Math.sin(a), 0, -Math.cos(a)];
-    }
-    var ys = [9.6, 3.2, -3.2, -9.6];
-    for (k = 0; k < 4; k++) {
-      CLUSTERS[NPROJ + k].c = [0, SKY + ys[k], 0];
-      CLUSTERS[NPROJ + k].out = [0, 0, 1];
-      CLUSTERS[NPROJ + k].right = [1, 0, 0];
-    }
-  })();
-
-  // Camera stations, in page order: introduction, eleven projects, skills (two), contact.
-  // While a station is parked (the page holds its content still) the camera keeps moving a little:
-  //   orb   how far it swings around the target over the whole park, in radians
-  //   dolly how much closer it ends than it began, as a fraction of the distance
-  var STATIONS = (function () {
-    var s = [{ p: [-50, 26, 94], t: [0, -12, 0], orb: 0.5, dolly: 0 }];   // introduction: the whole helix, turning slowly
-    for (var i = 0; i < NPROJ; i++) {
-      var c = CLUSTERS[i];
-      s.push({
-        p: [c.c[0] + c.out[0] * 30, c.c[1] + 3, c.c[2] + c.out[2] * 30],
-        t: [c.c[0], c.c[1], c.c[2]],
-        orb: 0.2, dolly: 0.12
-      });
-    }
-    s.push({ p: [0, SKY + 4, 58], t: [0, SKY, 0], orb: 0, dolly: 0 });    // skills, approaching the column
-    s.push({ p: [0, SKY + 1, 46], t: [0, SKY, 0], orb: 0, dolly: 0 });    // skills, in front of it
-    s.push({ p: [38, 16, 84], t: [0, -17, 0], orb: 0, dolly: 0 });        // contact: pull back
-    return s;
-  })();
+  var MUL = 1;     // sampling multiplier: the small copies in the orbit are drawn with fewer dots
+  var S = 0.16;    // outline spacing, in shape units
 
   /* ---- shape-drawing helpers ---- */
   function cr(a, b, c, d, t) {
@@ -126,7 +58,7 @@
   function resample(path, step, closed) {
     var pts = closed ? path.concat([path[0]]) : path, cum = [0], i;
     for (i = 1; i < pts.length; i++) cum.push(cum[i - 1] + len3(pts[i - 1], pts[i]));
-    var L = cum[cum.length - 1], n = Math.max(closed ? 3 : 2, Math.round(L / step)), out = [], seg = 1;
+    var L = cum[cum.length - 1], n = Math.max(closed ? 3 : 2, Math.round(L / (step * MUL))), out = [], seg = 1;
     for (var j = 0; j < n; j++) {
       var s = closed ? L * j / n : L * j / (n - 1);
       while (seg < cum.length - 1 && cum[seg] < s) seg++;
@@ -155,12 +87,12 @@
     return out;
   }
   function circlePath(cx, cy, z, r, step) {
-    var n = Math.max(8, Math.round(TAU * r / step)), out = [];
+    var n = Math.max(8, Math.round(TAU * r / (step * MUL))), out = [];
     for (var i = 0; i < n; i++) out.push([cx + r * Math.cos(TAU * i / n), cy + r * Math.sin(TAU * i / n), z]);
     return out;
   }
   function arcPath(cx, cy, z, r, a0, a1, step) {
-    var n = Math.max(2, Math.round(Math.abs(a1 - a0) * r / step)), out = [];
+    var n = Math.max(2, Math.round(Math.abs(a1 - a0) * r / (step * MUL))), out = [];
     for (var i = 0; i <= n; i++) { var a = a0 + (a1 - a0) * i / n; out.push([cx + r * Math.cos(a), cy + r * Math.sin(a), z]); }
     return out;
   }
@@ -168,7 +100,7 @@
   function rrPath(cx, cy, z, w, h, r, step, tail) {
     var L = cx - w / 2, Rt = cx + w / 2, B = cy - h / 2, T = cy + h / 2, p = [];
     r = Math.min(r, w / 2, h / 2);
-    var seg = Math.max(2, Math.round(r * Math.PI / 2 / step));
+    var seg = Math.max(2, Math.round(r * Math.PI / 2 / (step * MUL)));
     function corner(ox, oy, a0) {
       for (var i = 0; i <= seg; i++) { var a = a0 + (Math.PI / 2) * i / seg; p.push([ox + r * Math.cos(a), oy + r * Math.sin(a), z]); }
     }
@@ -183,743 +115,680 @@
     return p;
   }
 
-  function buildWorld() {
-    var R = rng(20260611);
-    var P = [];        // [x, y, z, cluster, has an edge]
-    var E = [];        // edges as [a, b, cluster] in generation order
-    var meta = [];
-
-    /* One shape's drawing kit. Points that carry an edge are placed once even when two strokes meet. */
-    function Kit() {
-      var pts = [], edges = [], at = {};
-      var kit = {
-        pts: pts, edges: edges,
-        add: function (x, y, z, e) {
-          if (e) {
-            var key = Math.round(x * 40) + ',' + Math.round(y * 40) + ',' + Math.round(z * 40);
-            if (at[key] !== undefined) return at[key];
-            at[key] = pts.length;
-          }
-          pts.push([x, y, z, e ? 1 : 0]);
-          return pts.length - 1;
-        },
-        join: function (a, b) { if (a !== b) edges.push([a, b]); },
-        chain: function (samples, closed) {
-          var idx = [], i;
-          for (i = 0; i < samples.length; i++) idx.push(kit.add(samples[i][0], samples[i][1], samples[i][2], true));
-          for (i = 1; i < idx.length; i++) kit.join(idx[i - 1], idx[i]);
-          if (closed && idx.length > 2) kit.join(idx[idx.length - 1], idx[0]);
-          return idx;
-        },
-        // a polyline with its corners kept exactly, sampled every `step`
-        poly: function (path, z, step, closed) {
-          var n = path.length, segs = closed ? n : n - 1, out = [], s, j;
-          for (s = 0; s < segs; s++) {
-            var a = v3(path[s], z), b = v3(path[(s + 1) % n], z), m = Math.max(1, Math.round(len3(a, b) / step));
-            for (j = 0; j < m; j++) out.push(lerp3(a, b, j / m));
-          }
-          if (!closed) out.push(v3(path[n - 1], z));
-          return kit.chain(out, closed);
-        },
-        // a smooth path, resampled to an even spacing
-        curve: function (dense, step, closed) { return kit.chain(resample(dense, step, closed), closed); },
-        line: function (a, b, z, step) { return kit.poly([a, b], z, step, false); },
-        dot: function (x, y, z) { return kit.add(x, y, z, true); },
-        // hex lattice of loose dots inside a region
-        fill: function (test, x0, x1, y0, y1, z, step) {
-          var dy = step * 0.866, row = 0;
-          for (var y = y0; y <= y1; y += dy, row++) {
-            for (var x = x0 + ((row & 1) ? step / 2 : 0); x <= x1; x += step) if (test(x, y)) pts.push([x, y, z, 2]);
+  /* One shape's drawing kit. `tone` 1 is the accent (what the project is about), 0 is ink.
+     `part` marks dots that move on their own (a needle, a hook). */
+  function Kit() {
+    var pts = [], edges = [], at = {}, runs = [];
+    var kit = {
+      pts: pts, edges: edges, runs: runs, tone: 0, part: 0, size: 1,
+      add: function (x, y, z, joined, size) {
+        if (joined) {
+          var key = Math.round(x * 40) + ',' + Math.round(y * 40) + ',' + Math.round(z * 40) + ',' + kit.part;
+          if (at[key] !== undefined) return at[key];
+          at[key] = pts.length;
+        }
+        pts.push([x, y, z, size === undefined ? kit.size : size, kit.tone, kit.part]);
+        return pts.length - 1;
+      },
+      chain: function (samples, closed) {
+        var idx = [], i;
+        for (i = 0; i < samples.length; i++) idx.push(kit.add(samples[i][0], samples[i][1], samples[i][2], true));
+        for (i = 1; i < idx.length; i++) if (idx[i - 1] !== idx[i]) edges.push([idx[i - 1], idx[i]]);
+        if (closed && idx.length > 2) edges.push([idx[idx.length - 1], idx[0]]);
+        return idx;
+      },
+      // a polyline with its corners kept exactly
+      poly: function (path, z, step, closed) {
+        var n = path.length, segs = closed ? n : n - 1, out = [], s, j;
+        for (s = 0; s < segs; s++) {
+          var a = v3(path[s], z), b = v3(path[(s + 1) % n], z), m = Math.max(1, Math.round(len3(a, b) / (step * MUL)));
+          for (j = 0; j < m; j++) out.push(lerp3(a, b, j / m));
+        }
+        if (!closed) out.push(v3(path[n - 1], z));
+        return kit.chain(out, closed);
+      },
+      curve: function (dense, step, closed) { return kit.chain(resample(dense, step, closed), closed); },
+      line: function (a, b, z, step) { return kit.poly([a, b], z, step, false); },
+      ring: function (cx, cy, z, r, step) { return kit.poly(circlePath(cx, cy, z, r, step), z, step, true); },
+      dot: function (x, y, z, size) { return kit.add(x, y, z, true, size); },
+      // halftone: a hex lattice whose dot size is the shade, from 0 (nothing) to about 1.2
+      fill: function (shade, x0, x1, y0, y1, z, step) {
+        step *= MUL;
+        var dy = step * 0.866, row = 0;
+        for (var y = y0; y <= y1; y += dy, row++) {
+          for (var x = x0 + ((row & 1) ? step / 2 : 0); x <= x1; x += step) {
+            var v = shade(x, y);
+            if (v > 0.16) kit.add(x, y, z, false, Math.min(v, 1.25));
           }
         }
-      };
-      return kit;
+      },
+      // a signal that keeps travelling along a path once the shape has formed
+      run: function (path, speed, gap, phase) { runs.push({ path: resampleRaw(path, 0.1), speed: speed, gap: gap || 0, phase: phase || 0 }); }
+    };
+    return kit;
+  }
+  function resampleRaw(path, step) { var m = MUL; MUL = 1; var r = resample(path.map(function (p) { return v3(p, 0); }), step, false); MUL = m; return r; }
+  function inPoly(poly, x, y) {
+    var c = false;
+    for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      if ((poly[i][1] > y) !== (poly[j][1] > y) && x < (poly[j][0] - poly[i][0]) * (y - poly[i][1]) / (poly[j][1] - poly[i][1]) + poly[i][0]) c = !c;
     }
+    return c;
+  }
+  // distance to the inside edge of a rounded box, for shading that keeps clear of the outline
+  function inBox(x, y, cx, cy, w, h, m) { return Math.abs(x - cx) < w / 2 - m && Math.abs(y - cy) < h / 2 - m; }
 
-    var S = 0.2;     // outline spacing, in world units
+  var SHAPES = {};
 
-    var SHAPES = {};
+  // PolicyPilot AI: a policy document, the sheet behind it, one clause picked out, and the check that it was decided
+  SHAPES.doc = function (k) {
+    k.poly([[-2.55, 3.95], [-2.55, 4.5], [2.1, 4.5], [3.95, 2.65], [3.95, -3.4], [3.35, -3.4]], -1.1, S, false);
+    k.fill(function (x, y) { return x > 3.36 ? 0.62 : 0; }, 3.4, 3.9, -3.2, 2.4, -1.1, 0.2);
+    k.poly([[3.2, -4], [-3.2, -4], [-3.2, 3.8], [1.4, 3.8], [3.2, 2], [3.2, -4]], 0, S, false);
+    k.poly([[1.4, 3.8], [1.4, 2], [3.2, 2]], 0, S, false);
+    k.fill(function (x, y) { return x - 1.4 + (y - 2) < 1.62 ? 0.9 - (x - 1.4 + y - 2) * 0.28 : 0; }, 1.58, 3.1, 2.18, 3.7, 0, 0.2);
+    k.line([-2.4, 2.8], [0.3, 2.8], 0, S);
+    k.line([-2.4, 1.3], [2.4, 1.3], 0, S);
+    k.line([-2.4, 0.5], [1.7, 0.5], 0, S);
+    k.line([-2.4, -1.5], [2.4, -1.5], 0, S);
+    k.line([-2.4, -2.3], [0.9, -2.3], 0, S);
+    k.line([-2.4, -3.1], [0.6, -3.1], 0, S);
+    k.tone = 1;
+    k.poly(rrPath(0, -0.5, 0.35, 5.7, 0.95, 0.22, S), 0.35, S, true);
+    k.line([-2.4, -0.5], [2.4, -0.5], 0.35, S);
+    k.size = 1.15;
+    k.ring(3, -3, 1.2, 1.5, S);
+    k.size = 1.5;
+    k.poly([[2.25, -3.0], [2.8, -3.6], [3.85, -2.4]], 1.2, 0.15, false);
+    k.run([[-2.4, -0.5, 0.35], [2.4, -0.5, 0.35], [3, -1.5, 0.9], [3, -1.5, 1.2]], 3.4, 3);
+  };
 
-    // PolicyPilot AI: a policy document, a sheet behind it, and a check that it was verified
-    SHAPES.doc = function (k) {
-      k.poly([[-2.65, 3.8], [-2.65, 4.25], [1.95, 4.25], [3.75, 2.45], [3.75, -3.55], [3.2, -3.55]], -1.2, S, false);
-      k.poly([[3.2, -4], [-3.2, -4], [-3.2, 3.8], [1.4, 3.8], [3.2, 2], [3.2, -4]], 0, S, false);
-      k.poly([[1.4, 3.8], [1.4, 2], [3.2, 2]], 0, S, false);
-      k.line([-2.2, 2.8], [0.4, 2.8], 0, S);
-      k.line([-2.3, 1.2], [2.3, 1.2], 0, S);
-      k.line([-2.3, 0.2], [2.3, 0.2], 0, S);
-      k.line([-2.3, -0.8], [2.3, -0.8], 0, S);
-      k.line([-2.3, -1.8], [0.9, -1.8], 0, S);
-      k.poly(circlePath(3, -3, 1, 1.4, S), 1, S, true);
-      k.poly([[2.2, -3], [2.75, -3.65], [3.9, -2.3]], 1, S, false);
-    };
+  // Fisherman: a fish, and the hook that is after it
+  SHAPES.fish = function (k) {
+    var dx = 0.45;
+    var body = [[2.4, 0.45], [1.2, 1.2], [-0.4, 1.95], [-2.2, 1.85], [-3.6, 1.05], [-4.5, 0], [-3.6, -1.05], [-2.2, -1.65], [-0.4, -1.85], [1.2, -1.1], [2.4, -0.45]].map(function (p) { return [p[0] + 0.3 + dx, p[1], 0]; });
+    var outline = spline(body, false, 12);
+    k.curve(outline, S, false);
+    var tail = [[2.7 + dx, 0.45], [4.5 + dx, 2.0], [3.8 + dx, 0], [4.5 + dx, -2.0], [2.7 + dx, -0.45]];
+    k.poly(tail, 0, S, false);
+    k.fill(function (x, y) { return inPoly(tail, x, y) ? 0.35 + Math.abs(y) * 0.3 : 0; }, 2.8 + dx, 4.4 + dx, -1.7, 1.7, 0, 0.21);
+    var fin = [[-0.5 + dx, 1.98], [0.5 + dx, 3.1], [1.6 + dx, 1.25]], fin2 = [[-0.6 + dx, -1.88], [0.2 + dx, -2.8], [0.9 + dx, -1.36]];
+    k.poly(fin, -0.3, S, false); k.poly(fin2, -0.3, S, false);
+    k.fill(function (x, y) { return inPoly(fin, x, y) || inPoly(fin2, x, y) ? 0.6 : 0; }, -0.4 + dx, 1.4 + dx, -2.6, 3, -0.3, 0.21);
+    k.curve(arcPath(-2.5 + dx, 0, 0, 1.5, -0.86, 0.86, S), S, false);
+    // scales: heavier toward the back and the belly, the way a printed fish is shaded
+    k.fill(function (x, y) {
+      if (!inPoly(outline, x, y) || Math.hypot(x + 2.5 - dx, y) < 1.72 && x < -0.9 + dx) return 0;
+      if (x < -1.4 + dx) return 0;
+      var edge = Math.abs(y) / 1.9;
+      return 0.32 + 0.75 * edge * edge + (y < 0 ? 0.14 : 0);
+    }, -1.4 + dx, 2.8 + dx, -1.72, 1.8, 0, 0.27);
+    k.ring(-3.4 + dx, 0.5, 0.3, 0.3, 0.13); k.dot(-3.4 + dx, 0.5, 0.3, 1.7);
+    k.line([-4.05 + dx, -0.4], [-3.4 + dx, -0.32], 0, 0.14);
+    k.tone = 1; k.part = 1; k.size = 1.2;
+    k.line([-5.2, 4.4], [-5.2, -1.0], 0, S);
+    k.curve(arcPath(-4.68, -1.0, 0, 0.52, Math.PI, 2 * Math.PI, 0.14), 0.14, false);
+    k.line([-4.16, -1.0], [-4.16, -0.35], 0, 0.14);
+    k.line([-4.16, -0.35], [-4.46, -0.66], 0, 0.13);
+  };
+  SHAPES.fish.live = function (p, t) {      // the fish swims, the line bobs
+    if (p[3] === 1) { p[1] += Math.sin(t * 1.1) * 0.14; return; }
+    var w = clamp((p[0] + 1.5) / 6, 0, 1);
+    p[1] += Math.sin(t * 1.1 + 0.9) * 0.08;
+    p[2] += Math.sin(t * 2.6 - p[0] * 0.55) * 1.25 * w * w + Math.sin(t * 2.6 - p[0] * 0.55) * 0.08;
+  };
 
-    // SemiGit: a commit graph. Two branches leave main and merge back.
-    SHAPES.git = function (k) {
-      var G = 0.5;   // gap left around a commit
-      function commit(x, y, z) {
-        k.poly(circlePath(x, y, z, 0.36, 0.18), z, 0.18, true);
-        k.dot(x, y, z);
-      }
-      function lane(xs, y, z) { for (var i = 0; i < xs.length - 1; i++) k.line([xs[i] + G, y], [xs[i + 1] - G, y], z, S); }
-      function connector(x0, y0, z0, x1, y1, z1) {
-        var dx = (x1 - x0) * 0.55;
-        k.curve(bezier([x0, y0, z0], [x0 + dx, y0, z0], [x1 - dx, y1, z1], [x1, y1, z1], 28), S, false);
-      }
-      var main = [-4.6, -2.6, -0.6, 2.6, 4.0];
-      lane(main, 0, 0);
-      main.forEach(function (x) { commit(x, 0, 0); });
-      // branch A, above
-      connector(-2.6 + G, 0, 0, -1.3, 2.4, 0.8);
-      k.line([-1.3, 2.4], [0 - G, 2.4], 0.8, S); commit(0, 2.4, 0.8);
-      k.line([G, 2.4], [1.5, 2.4], 0.8, S);
-      connector(1.5, 2.4, 0.8, 2.6 - G, 0, 0);
-      // branch B, below
-      connector(-0.6 + G, 0, 0, 0.6, -2.4, -0.8);
-      k.line([0.6, -2.4], [1.4 - G, -2.4], -0.8, S); commit(1.4, -2.4, -0.8);
-      lane([1.4, 2.6], -2.4, -0.8); commit(2.6, -2.4, -0.8);
-      k.line([2.6 + G, -2.4], [3.0, -2.4], -0.8, S);
-      connector(3.0, -2.4, -0.8, 4.0 - G, 0, 0);
-    };
+  // AthenaAero: range rings and a sweep, scattered detections, and the one clean track fused from them
+  SHAPES.radar = function (k) {
+    var cx = -3.6, cy = -3.5, a0 = 0.06, a1 = 1.2, rmax = 8.4;
+    function polar(r, a) { return [cx + r * Math.cos(a), cy + r * Math.sin(a), 0]; }
+    [2.8, 5.6, rmax].forEach(function (r) { k.curve(arcPath(cx, cy, 0, r, a0, a1, S), S, false); });
+    [a0, a1].forEach(function (a) { k.line([cx, cy], polar(rmax, a), 0, S); });
+    k.ring(cx, cy, 0, 0.36, 0.14);
+    k.part = 1;
+    k.fill(function (x, y) {
+      var a = Math.atan2(y - cy, x - cx), r = Math.hypot(x - cx, y - cy);
+      return r > 0.7 && r < rmax - 0.2 && a > 0.42 && a < 0.8 ? 0.2 + (a - 0.42) * 2.1 : 0;
+    }, cx, cx + rmax, cy, cy + rmax, -0.4, 0.27);
+    k.part = 0;
+    var ctrl = [[3.0, 0.22], [4.2, 0.44], [5.2, 0.66], [6.3, 0.8], [7.3, 0.98]].map(function (p) { return polar(p[0], p[1]); });
+    var track = spline(ctrl, false, 12), i;
+    for (i = 0; i < track.length; i += 1) {
+      k.add(track[i][0] + 0.7 * Math.sin(i * 12.9898), track[i][1] + 0.7 * Math.sin(i * 78.233 + 1.7), 0.7 * Math.sin(i * 37.7), false, 0.7);
+    }
+    k.tone = 1; k.size = 1.35;
+    k.curve(track, S, false);
+    k.size = 1;
+    var h = ctrl[ctrl.length - 1], ell = [];
+    for (var e = 0; e < 40; e++) {
+      var t = TAU * e / 40, ex = 1.05 * Math.cos(t), ey = 0.58 * Math.sin(t), ca = Math.cos(1.0), sa = Math.sin(1.0);
+      ell.push([h[0] + ex * ca - ey * sa, h[1] + ex * sa + ey * ca, 0.3]);
+    }
+    k.curve(ell, 0.15, true);
+    k.dot(h[0], h[1], 0.3, 2.1);
+    k.run(track, 2.4, 0.8);
+  };
+  SHAPES.radar.live = function (p, t) {     // the sweep goes back and forth across the field of view
+    if (p[3] !== 1) return;
+    var cx = -3.6, cy = -3.5, a = Math.sin(t * 0.7) * 0.36, c = Math.cos(a), s = Math.sin(a), x = p[0] - cx, y = p[1] - cy;
+    p[0] = cx + x * c - y * s; p[1] = cy + x * s + y * c;
+  };
 
-    // ProvChain: blocks chained one to the next
-    SHAPES.cubes = function (k) {
-      var ry = 0.62, rx = 0.42, cy = Math.cos(ry), sy = Math.sin(ry), cx = Math.cos(rx), sx = Math.sin(rx);
-      function cube(ox, oy, oz, s) {
-        var h = s / 2, V = [], i, j;
-        for (i = 0; i < 8; i++) {
-          var x = (i & 1) ? h : -h, y = (i & 2) ? h : -h, z = (i & 4) ? h : -h;
-          var x1 = x * cy + z * sy, z1 = -x * sy + z * cy;
-          V.push([ox + x1, oy + y * cx - z1 * sx, oz + y * sx + z1 * cx]);
-        }
-        for (i = 0; i < 8; i++) for (j = i + 1; j < 8; j++) {
-          var d = i ^ j;
-          if (d === 1 || d === 2 || d === 4) k.poly([V[i], V[j]], 0, 0.26, false);
-        }
-      }
-      var xs = [-3.7, 0, 3.7], ys = [1.0, 0, -1.0];
-      for (var i = 0; i < 3; i++) cube(xs[i], ys[i], 0, 2.1);
-      for (i = 0; i < 2; i++) {
-        var mx = (xs[i] + xs[i + 1]) / 2, my = (ys[i] + ys[i + 1]) / 2;
-        k.poly(rrPath(mx, my, 0, 0.8, 0.36, 0.18, 0.16), 0, 0.16, true);
-      }
-    };
-
-    // InterviewIQ: a question and an answer
-    SHAPES.bubbles = function (k) {
-      k.poly(rrPath(-0.9, 2.2, 0.6, 6.6, 3.4, 1.0, S, { x: -3.0, dx: -0.2, dy: 0.95 }), 0.6, S, true);
-      k.line([-3.8, 3.0], [1.6, 3.0], 0.6, S);
-      k.line([-3.8, 2.0], [0.2, 2.0], 0.6, S);
-      k.poly(rrPath(1.5, -1.7, -0.6, 6.4, 3.0, 1.0, S, { x: 3.2, dx: 0.2, dy: 0.95 }), -0.6, S, true);
-      for (var i = 0; i < 3; i++) {
-        var cxd = 0.3 + i * 1.2;
-        k.poly(circlePath(cxd + 0.9, -1.7, -0.6, 0.3, 0.16), -0.6, 0.16, true);
-        k.dot(cxd + 0.9, -1.7, -0.6);
-      }
-    };
-
-    // ClasslyAI: a graduation cap
-    SHAPES.cap = function (k) {
-      k.curve(spline([[-2.9, -0.2, -0.4], [-2.9, -1.5, -0.4], [-1.6, -2.7, -0.4], [0, -3.2, -0.4], [1.6, -2.7, -0.4], [2.9, -1.5, -0.4], [2.9, -0.2, -0.4]], false, 10), S, false);
-      k.poly([[-5, 0.9], [0, 3.4], [5, 0.9], [0, -1.6]], 0.5, S, true);
-      k.fill(function (x, y) { return Math.abs(x) / 5 + Math.abs(y - 0.9) / 2.5 < 0.86; }, -5, 5, -1.7, 3.5, 0.5, 0.5);
-      k.poly(circlePath(0, 0.9, 0.5, 0.28, 0.14), 0.5, 0.14, true);
-      k.curve(bezier([0, 0.9, 0.5], [2.2, 1.0, 0.6], [4.4, 1.0, 0.6], [4.4, -1.0, 0.6], 24), S, false);
-      k.poly(circlePath(4.4, -1.5, 0.6, 0.45, 0.16), 0.6, 0.16, true);
-      for (var i = -1; i <= 1; i++) k.line([4.4 + i * 0.28, -1.9], [4.4 + i * 0.38, -3.4], 0.6, S);
-    };
-
-    // Offline UPI Mesh: five phones passing a payment from hand to hand
-    SHAPES.mesh = function (k) {
-      var ph = [[-4.1, -0.6, 0.8], [-2.0, 1.9, -0.4], [0.1, -1.2, 0.6], [2.2, 1.6, -0.6], [4.3, -0.9, 0.8]];
-      var hw = 0.64, hh = 1.18;
-      ph.forEach(function (p, i) {
-        k.poly(rrPath(p[0], p[1], p[2], hw * 2, hh * 2, 0.3, S), p[2], S, true);
-        k.line([p[0] - 0.25, p[1] - hh + 0.28], [p[0] + 0.25, p[1] - hh + 0.28], p[2], 0.16);
-        if (i === 0 || i === 4) k.fill(function (x, y) { return true; }, p[0] - 0.4, p[0] + 0.4, p[1] - 0.8, p[1] + 0.9, p[2], 0.3);
-      });
-      var links = [[0, 1], [1, 2], [2, 3], [3, 4], [0, 2], [2, 4], [1, 3]];
-      links.forEach(function (l) {
-        var a = ph[l[0]], b = ph[l[1]], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy);
-        var te = Math.min(hw / Math.max(Math.abs(dx / d), 1e-6), hh / Math.max(Math.abs(dy / d), 1e-6)) + 0.16;
-        var ux = dx / d, uy = dy / d;
-        k.line([a[0] + ux * te, a[1] + uy * te, a[2]], [b[0] - ux * te, b[1] - uy * te, b[2]], 0, 0.24);
-      });
-    };
-
-    // All-Ears: headphones, with the sound they are listening to
-    SHAPES.phones = function (k) {
-      k.curve(arcPath(0, 0.4, 0, 3.7, 0, Math.PI, S), S, false);
-      k.curve(arcPath(0, 0.4, 0, 3.2, 0.12, Math.PI - 0.12, S), S, false);
-      [-1, 1].forEach(function (sd) {
-        k.poly(rrPath(sd * 3.7, -1.3, 0.4, 1.8, 3.4, 0.7, S), 0.4, S, true);
-        k.fill(function () { return true; }, sd * 3.7 - 0.45, sd * 3.7 + 0.45, -2.5, -0.1, 0.4, 0.3);
-      });
-      var wave = [];
-      for (var i = 0; i <= 90; i++) {
-        var t = i / 90, x = -2.3 + 4.6 * t;
-        wave.push([x, -1.3 + 1.35 * Math.sin(Math.PI * t) * Math.sin(t * Math.PI * 7), 0]);
-      }
-      k.curve(wave, 0.17, false);
-    };
-
-    // Fisherman: a fish and the hook that is after it
-    SHAPES.fish = function (k) {
-      var dx = 0.45;
-      var body = [[2.4, 0.45], [1.2, 1.2], [-0.4, 1.95], [-2.2, 1.85], [-3.6, 1.05], [-4.5, 0], [-3.6, -1.05], [-2.2, -1.65], [-0.4, -1.85], [1.2, -1.1], [2.4, -0.45]].map(function (p) { return [p[0] + 0.3 + dx, p[1], 0]; });
-      k.curve(spline(body, false, 12), S, false);
-      k.poly([[2.7 + dx, 0.45], [4.4 + dx, 1.9], [3.8 + dx, 0], [4.4 + dx, -1.9], [2.7 + dx, -0.45]], 0, S, false);
-      k.poly([[-0.5 + dx, 1.9], [0.5 + dx, 3.1], [1.6 + dx, 1.4]], -0.3, S, false);
-      k.poly([[-0.6 + dx, -1.8], [0.2 + dx, -2.7], [0.9 + dx, -1.3]], -0.3, S, false);
-      k.curve(arcPath(-2.5 + dx, 0, 0, 1.5, -0.8, 0.8, S), S, false);
-      k.poly(circlePath(-3.5 + dx, 0.5, 0.3, 0.26, 0.14), 0.3, 0.14, true);
-      k.dot(-3.5 + dx, 0.5, 0.3);
-      k.line([-4.2 + dx, -0.35], [-3.6 + dx, -0.3], 0, 0.16);
-      k.fill(function (x, y) { var a = (x - 0.4 - dx) / 1.6, b = y / 1.25; return a * a + b * b < 1; }, -1.4 + dx, 2.2 + dx, -1.3, 1.3, 0, 0.42);
-      // the hook: a line from above that ends in a barb at the fish's lip
-      k.line([-5.1, 4.2], [-5.1, -1.0], 0, S);
-      k.curve(arcPath(-4.65, -1.0, 0, 0.45, Math.PI, 2 * Math.PI, 0.16), 0.16, false);
-      k.line([-4.2, -1.0], [-4.2, -0.5], 0, 0.16);
-      k.line([-4.2, -0.5], [-4.45, -0.72], 0, 0.14);
-    };
-
-    // LazyForm: a short form, filled in step by step
-    SHAPES.form = function (k) {
-      k.poly(rrPath(0, -0.1, 0, 7.4, 8.2, 0.5, S), 0, S, true);
-      var sx = [-2.2, 0, 2.2];
-      sx.forEach(function (x, i) {
-        k.poly(circlePath(x, 2.9, 0.3, 0.42, 0.16), 0.3, 0.16, true);
-        if (i === 0) k.fill(function () { return true; }, x - 0.2, x + 0.2, 2.7, 3.1, 0.3, 0.2);
-        if (i === 1) k.dot(x, 2.9, 0.3);
-        if (i < 2) k.line([x + 0.56, 2.9], [sx[i + 1] - 0.56, 2.9], 0.3, 0.2);
-      });
-      k.line([-3.0, 1.6], [-1.4, 1.6], 0.3, 0.2);
-      k.poly(rrPath(0, 0.6, 0.3, 6.0, 0.95, 0.28, S), 0.3, S, true);
-      k.line([-2.6, 0.6], [-0.6, 0.6], 0.3, 0.2);
-      k.line([-0.2, 0.3], [-0.2, 0.9], 0.3, 0.15);
-      k.line([-3.0, -0.6], [-1.0, -0.6], 0.3, 0.2);
-      k.poly(rrPath(0, -1.6, 0.3, 6.0, 0.95, 0.28, S), 0.3, S, true);
-      k.line([-2.6, -1.6], [0.9, -1.6], 0.3, 0.2);
-      k.poly(rrPath(0, -3.2, 0.3, 3.6, 1.0, 0.5, S), 0.3, S, true);
-      k.fill(function () { return true; }, -1.3, 1.3, -3.5, -2.9, 0.3, 0.3);
-    };
-
-    // Dispatch Load Balancer: requests in, one balancer, four servers sharing the load
-    SHAPES.balancer = function (k) {
-      var hx = -1.6;
-      var hexp = [];
-      for (var i = 0; i < 6; i++) hexp.push([hx + 1.3 * Math.cos(i * Math.PI / 3 + Math.PI), 1.3 * Math.sin(i * Math.PI / 3 + Math.PI)]);
-      k.poly(hexp, 0.3, S, true);
-      k.fill(function (x, y) { return Math.hypot(x - hx, y) < 0.95; }, hx - 1, hx + 1, -1, 1, 0.3, 0.3);
-      [-1.4, 0, 1.4].forEach(function (y) {
-        k.curve(bezier([-5.0, y * 1.35, 0], [-3.9, y * 1.35, 0], [-3.7, 0, 0], [hx - 1.4, 0, 0], 24), 0.2, false);
-      });
-      var ysv = [3.0, 1.0, -1.0, -3.0], load = [0.62, 0.58, 0.66, 0.6];
-      ysv.forEach(function (y, i) {
-        k.poly(rrPath(3.1, y, 0, 3.2, 1.45, 0.25, S), 0, S, true);
-        k.line([1.8, y], [1.8 + 2.0 * load[i], y], 0, 0.2);
-        k.dot(4.15, y + 0.3, 0); k.dot(4.15, y - 0.3, 0);
-        k.curve(bezier([hx + 1.4, 0, 0], [0.7, 0, 0], [0.5, y, 0], [1.5, y, 0], 24), 0.2, false);
-      });
-    };
-
-    // AthenaAero: radar range rings and a field of view, a noisy cloud of detections, and the one clean track fused from them
-    SHAPES.radar = function (k) {
-      var cx = -2.4, cy = -2.6, a0 = 0.1, a1 = 1.05, rmax = 7.4;
-      function polar(r, a) { return [cx + r * Math.cos(a), cy + r * Math.sin(a), 0]; }
-      [2.6, 5.0, rmax].forEach(function (r) { k.curve(arcPath(cx, cy, 0, r, a0, a1, S), S, false); });
-      [a0, a1].forEach(function (a) { k.line([cx, cy], polar(rmax, a), 0, S); });
-      k.poly(circlePath(cx, cy, 0, 0.35, 0.14), 0, 0.14, true);
-      // the sweep: loose dots in a wedge
+  // Offline UPI Mesh: five phones passing a payment from hand to hand
+  var PHONES = [[-4.3, -1.0, 0.8], [-2.15, 1.9, -0.6], [0.1, -1.6, 0.8], [2.3, 1.6, -0.6], [4.5, -1.3, 0.8]];
+  SHAPES.mesh = function (k) {
+    var hw = 0.86, hh = 1.6;
+    PHONES.forEach(function (p, i) {
+      k.part = i + 1; k.tone = i === 0 || i === 4 ? 1 : 0;
+      k.poly(rrPath(p[0], p[1], p[2], hw * 2, hh * 2, 0.32, S), p[2], S, true);
+      k.line([p[0] - 0.24, p[1] - hh + 0.26], [p[0] + 0.24, p[1] - hh + 0.26], p[2], 0.12);
       k.fill(function (x, y) {
-        var a = Math.atan2(y - cy, x - cx), r = Math.hypot(x - cx, y - cy);
-        return r < rmax - 0.3 && a > 0.55 && a < 0.8;
-      }, cx, cx + rmax, cy, cy + rmax, 0, 0.42);
-      // the fused track, and the detections scattered around it
-      var ctrl = [[3.0, 0.3], [4.0, 0.5], [4.8, 0.65], [5.8, 0.78], [6.6, 0.9]].map(function (p) { return polar(p[0], p[1]); });
-      var track = spline(ctrl, false, 12);
-      k.curve(track, S, false);
-      for (var i = 0; i < track.length; i += 3) {
-        var jx = 0.55 * Math.sin(i * 12.9898), jy = 0.55 * Math.sin(i * 78.233 + 1.7);
-        k.pts.push([track[i][0] + jx, track[i][1] + jy, 0, 2]);
-      }
-      // its head: the covariance ellipse around the latest estimate, and the reference position
-      var h = ctrl[ctrl.length - 1], ell = [];
-      for (var e = 0; e < 24; e++) {
-        var t = TAU * e / 24, ex = 1.0 * Math.cos(t), ey = 0.5 * Math.sin(t), ca = Math.cos(0.5), sa = Math.sin(0.5);
-        ell.push([h[0] + ex * ca - ey * sa, h[1] + ex * sa + ey * ca, 0]);
-      }
-      k.curve(ell, 0.16, true);
-      k.poly([[h[0] + 0.5, h[1] + 0.9], [h[0] + 0.85, h[1] + 0.55], [h[0] + 0.5, h[1] + 0.2], [h[0] + 0.15, h[1] + 0.55]], 0, 0.14, true);
-    };
-
-    // AI and ML systems: a small network
-    SHAPES.net = function (k) {
-      var layers = [[-2.8, [-1.2, 0, 1.2]], [0, [-1.8, -0.6, 0.6, 1.8]], [2.8, [-1.2, 0, 1.2]]], nodes = [];
-      layers.forEach(function (L) { nodes.push(L[1].map(function (y) { return [L[0], y]; })); });
-      for (var l = 0; l < 2; l++) nodes[l].forEach(function (a) { nodes[l + 1].forEach(function (b) {
-        var dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy), g = 0.3 / d;
-        k.line([a[0] + dx * g, a[1] + dy * g], [b[0] - dx * g, b[1] - dy * g], 0, 0.5);
-      }); });
-      nodes.forEach(function (col) { col.forEach(function (n) {
-        k.poly(circlePath(n[0], n[1], 0.2, 0.3, 0.16), 0.2, 0.16, true);
-      }); });
-    };
-
-    // Backend and APIs: a database, with a request going out
-    SHAPES.db = function (k) {
-      var rx = 2.0, ry = 0.55;
-      function ell(y, a0, a1) {
-        var d = [];
-        for (var i = 0; i <= 40; i++) { var a = a0 + (a1 - a0) * i / 40; d.push([rx * Math.cos(a) - 0.8, y + ry * Math.sin(a), 0]); }
-        return d;
-      }
-      k.curve(ell(1.5, 0, TAU - 0.0001), 0.2, true);
-      [0.5, -0.5, -1.5].forEach(function (y) { k.curve(ell(y, Math.PI, TAU), 0.2, false); });
-      k.line([-0.8 - rx, 1.5], [-0.8 - rx, -1.5], 0, S);
-      k.line([-0.8 + rx, 1.5], [-0.8 + rx, -1.5], 0, S);
-      [1.0, 0, -1.0].forEach(function (y) { k.dot(0.7 - 0.8, y - 0.55, 0); });
-      k.line([1.5, 0], [4.2, 0], 0, S);
-      k.poly([[3.7, 0.45], [4.25, 0], [3.7, -0.45]], 0, 0.14, false);
-    };
-
-    // Frontend: a browser window
-    SHAPES.browser = function (k) {
-      k.poly(rrPath(0, 0, 0, 6.6, 4.6, 0.35, S), 0, S, true);
-      k.line([-3.3, 1.2], [3.3, 1.2], 0, S);
-      [-2.7, -2.25, -1.8].forEach(function (x) { k.poly(circlePath(x, 1.75, 0.2, 0.12, 0.1), 0.2, 0.1, true); });
-      k.poly(rrPath(0.9, 1.75, 0.2, 3.6, 0.5, 0.25, 0.16), 0.2, 0.16, true);
-      k.poly(rrPath(-1.7, -0.35, 0.2, 2.3, 1.9, 0.15, 0.2), 0.2, 0.2, true);
-      k.fill(function () { return true; }, -2.55, -0.85, -1.1, 0.4, 0.2, 0.32);
-      k.line([0.3, 0.5], [2.7, 0.5], 0.2, 0.2);
-      k.line([0.3, -0.2], [2.7, -0.2], 0.2, 0.2);
-      k.line([0.3, -0.9], [1.7, -0.9], 0.2, 0.2);
-    };
-
-    // Cloud and tools: a cloud with an upload arrow
-    SHAPES.cloud = function (k) {
-      var circles = [[-1.7, -0.5, 1.0], [-0.6, 0.5, 1.4], [0.9, 0.3, 1.2], [2.0, -0.5, 1.0]], O = [0.1, -0.4], floor = -1.5, dense = [], i, j;
-      for (i = 0; i < 360; i++) {
-        var a = TAU * i / 360, dx = Math.cos(a), dy = Math.sin(a), best = 0;
-        for (j = 0; j < circles.length; j++) {
-          var c = circles[j], ox = O[0] - c[0], oy = O[1] - c[1], b = ox * dx + oy * dy, cc = ox * ox + oy * oy - c[2] * c[2], disc = b * b - cc;
-          if (disc >= 0) { var t = -b + Math.sqrt(disc); if (t > best) best = t; }
-        }
-        if (dy < 0) best = Math.min(best, (floor - O[1]) / dy);
-        dense.push([O[0] + dx * best - 0.1, O[1] + dy * best, 0]);
-      }
-      k.curve(dense, 0.2, true);
-      k.line([0, -0.9], [0, 0.45], 0, S);
-      k.poly([[-0.5, 0.0], [0, 0.55], [0.5, 0.0]], 0, 0.16, false);
-    };
-
-    /* ---- place every cluster in the world ---- */
-    CLUSTERS.forEach(function (def, ci) {
-      var k = Kit();
-      SHAPES[def.shape](k);
-      var base = P.length, maxR = 0, top = 0, o = def.out, r = def.right;
-      for (var i = 0; i < k.pts.length; i++) {
-        var q = k.pts[i];
-        var wx = def.c[0] + q[0] * r[0] + q[2] * o[0], wy = def.c[1] + q[1], wz = def.c[2] + q[0] * r[2] + q[2] * o[2];
-        P.push([wx, wy, wz, ci, q[3]]);
-        maxR = Math.max(maxR, Math.hypot(wx - def.c[0], wy - def.c[1], wz - def.c[2]));
-        top = Math.max(top, q[1]);
-      }
-      for (var e = 0; e < k.edges.length; e++) E.push([base + k.edges[e][0], base + k.edges[e][1], ci]);
-      meta.push({ base: base, count: k.pts.length, radius: maxR, top: top });
+        if (!inBox(x, y, p[0], p[1] + 0.1, hw * 2, hh * 2 - 0.4, 0.2)) return 0;
+        return i === 0 || i === 4 ? 0.95 : 0.3 + 0.4 * ((p[1] + hh - y) / (2 * hh));
+      }, p[0] - hw, p[0] + hw, p[1] - hh, p[1] + hh, p[2], 0.22);
     });
+    k.part = 0; k.tone = 0;
+    [[0, 1], [1, 2], [2, 3], [3, 4], [0, 2], [2, 4], [1, 3]].forEach(function (l) {
+      var a = PHONES[l[0]], b = PHONES[l[1]], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy);
+      var te = Math.min(hw / Math.max(Math.abs(dx / d), 1e-6), hh / Math.max(Math.abs(dy / d), 1e-6)) + 0.14;
+      var ux = dx / d, uy = dy / d;
+      k.size = l[1] - l[0] === 1 ? 1 : 0.65;
+      k.line([a[0] + ux * te, a[1] + uy * te, a[2]], [b[0] - ux * te, b[1] - uy * te, b[2]], 0, 0.2);
+    });
+    k.run(PHONES, 3.2, 1.2);
+  };
+  SHAPES.mesh.live = function (p, t) { if (p[3] > 0) { p[1] += Math.sin(t * 0.9 + p[3] * 1.7) * 0.09; } };
 
-    // The wall: a faint lattice of rings around everything. It gives the camera something to travel past.
-    for (var rj = 0; rj < WALL_RINGS; rj++) {
-      for (var rn = 0; rn < WALL_N; rn++) {
-        var wa = TAU * rn / WALL_N;
-        P.push([WALL_R * Math.cos(wa), 36 - rj * 8, WALL_R * Math.sin(wa), -1, 0]);
+  // Dispatch Load Balancer: orders in, one balancer, four vehicles sharing the load
+  SHAPES.balancer = function (k) {
+    var hx = -1.7, i, hexp = [];
+    var ysv = [3.3, 1.1, -1.1, -3.3], load = [0.92, 0.84, 0.95, 0.88];
+    [-1.5, 0, 1.5].forEach(function (y) {
+      k.curve(bezier([-5.2, y * 1.4, 0], [-4.0, y * 1.4, 0], [-3.9, 0, 0], [hx - 1.5, 0, 0], 24), S, false);
+      k.poly([[-5.75, y * 1.4 - 0.22], [-5.31, y * 1.4 - 0.22], [-5.31, y * 1.4 + 0.22], [-5.75, y * 1.4 + 0.22]], 0, 0.14, true);
+    });
+    ysv.forEach(function (y, n) {
+      k.tone = 0;
+      k.poly(rrPath(3.4, y, 0, 3.7, 1.7, 0.24, S), 0, S, true);
+      k.curve(bezier([hx + 1.5, 0, 0], [0.6, 0, 0], [0.2, y, 0], [1.45, y, 0], 24), S, false);
+      k.fill(function (x, py) { return inBox(x, py, 3.4, y, 3.7, 1.7, 0.2) && x > 1.75 + 3.3 * load[n] ? 0.4 : 0; }, 1.7, 5.2, y - 0.7, y + 0.7, 0, 0.2);
+      k.tone = 1;
+      k.fill(function (x, py) { return inBox(x, py, 3.4, y, 3.7, 1.7, 0.2) && x <= 1.75 + 3.3 * load[n] ? 0.95 : 0; }, 1.7, 5.2, y - 0.62, y + 0.7, 0, 0.215);
+    });
+    k.tone = 1; k.size = 1.2;
+    for (i = 0; i < 6; i++) hexp.push([hx + 1.45 * Math.cos(i * Math.PI / 3 + Math.PI), 1.45 * Math.sin(i * Math.PI / 3 + Math.PI)]);
+    k.poly(hexp, 0.5, S, true);
+    k.size = 1;
+    k.fill(function (x, y) { var r = Math.hypot(x - hx, y); return r < 0.98 ? 1.15 - r * 0.8 : 0; }, hx - 1, hx + 1, -1, 1, 0.5, 0.21);
+    ysv.forEach(function (y, n) {
+      var inY = [-2.1, 0, 2.1][n % 3];
+      k.run(bezier([-5.2, inY, 0], [-4.0, inY, 0], [-3.9, 0, 0], [hx - 1.5, 0, 0], 24).concat(bezier([hx + 1.5, 0, 0], [0.6, 0, 0], [0.2, y, 0], [1.45, y, 0], 24)), 4.2, 2.2, n * 0.27);
+    });
+  };
+
+  // LazyForm: a short form, filled in step by step
+  SHAPES.form = function (k) {
+    k.poly(rrPath(0, 0, 0, 7.6, 8.8, 0.5, S), 0, S, true);
+    var sx = [-2.4, 0, 2.4];
+    sx.forEach(function (x, i) {
+      k.tone = i < 2 ? 1 : 0;
+      k.ring(x, 3.3, 0.3, 0.46, 0.14);
+      if (i < 2) k.fill(function (a, b) { return Math.hypot(a - x, b - 3.3) < 0.3 ? 1 : 0; }, x - 0.3, x + 0.3, 3.0, 3.6, 0.3, 0.17);
+      if (i < 2) { k.tone = i < 1 ? 1 : 0; k.line([x + 0.62, 3.3], [sx[i + 1] - 0.62, 3.3], 0.3, S); }
+    });
+    [[1.0, 1.95, 1.5, 4.3], [-1.0, -0.05, 2.1, 3.0]].forEach(function (f) {
+      k.tone = 0;
+      k.line([-3.0, f[1]], [-3.0 + f[2], f[1]], 0.3, S);
+      k.poly(rrPath(0, f[0], 0.3, 6.2, 1.15, 0.28, S), 0.3, S, true);
+      k.tone = 1; k.size = 1.25;
+      k.line([-2.65, f[0]], [-2.65 + f[3], f[0]], 0.3, S);
+      k.size = 1;
+    });
+    k.tone = 1;
+    k.line([1.95, 0.68], [1.95, 1.32], 0.3, 0.13);
+    k.poly(rrPath(0, -3.0, 0.3, 4.0, 1.2, 0.6, S), 0.3, S, true);
+    k.fill(function (x, y) { return inBox(x, y, 0, -3.0, 4.0, 1.2, 0.2) && !(Math.abs(x) > 1.4 && Math.hypot(Math.abs(x) - 1.4, y + 3.0) > 0.42) ? 0.95 : 0; }, -1.9, 1.9, -3.5, -2.5, 0.3, 0.215);
+    k.run([[-2.65, 1.0, 0.35], [1.8, 1.0, 0.35]], 4.4, 4.5, 0);
+    k.run([[-2.65, -1.0, 0.35], [0.4, -1.0, 0.35]], 4.4, 6.0, 0.4);
+  };
+
+  // AI and ML systems: a small network
+  SHAPES.net = function (k) {
+    var layers = [[-3.6, [-2.2, 0, 2.2]], [0, [-3.3, -1.1, 1.1, 3.3]], [3.6, [-2.2, 0, 2.2]]], l;
+    for (l = 0; l < 2; l++) layers[l][1].forEach(function (ya) { layers[l + 1][1].forEach(function (yb) {
+      var xa = layers[l][0], xb = layers[l + 1][0], dx = xb - xa, dy = yb - ya, d = Math.hypot(dx, dy), g = 0.72 / d;
+      k.size = 0.7;
+      k.line([xa + dx * g, ya + dy * g], [xb - dx * g, yb - dy * g], 0, 0.21);
+    }); });
+    k.size = 1;
+    layers.forEach(function (L, li) { L[1].forEach(function (y, yi) {
+      k.tone = (li === 0 && yi === 0) || (li === 1 && yi === 2) || (li === 2 && yi === 1) ? 1 : 0;
+      k.ring(L[0], y, 0.3, 0.55, S);
+      k.fill(function (a, b) { return Math.hypot(a - L[0], b - y) < 0.4 ? (k.tone ? 1 : 0.55) : 0; }, L[0] - 0.4, L[0] + 0.4, y - 0.4, y + 0.4, 0.3, 0.19);
+    }); });
+    k.run([[-3.6, -2.2, 0.2], [0, 1.1, 0.2], [3.6, 0, 0.2]], 4.4, 1.2);
+    k.run([[-3.6, 2.2, 0.2], [0, -1.1, 0.2], [3.6, 2.2, 0.2]], 4.4, 2.2, 0.5);
+  };
+
+  // Backend and APIs: a database, with a request going out
+  SHAPES.db = function (k) {
+    var rx = 2.7, ry = 0.75, ox = -1.2;
+    function ell(y, a0, a1) {
+      var d = [];
+      for (var i = 0; i <= 48; i++) { var a = a0 + (a1 - a0) * i / 48; d.push([rx * Math.cos(a) + ox, y + ry * Math.sin(a), rx * 0.5 * -Math.sin(a)]); }
+      return d;
+    }
+    k.curve(ell(2.6, 0, TAU - 0.0001), S, true);
+    [0.9, -0.8, -2.5].forEach(function (y) { k.curve(ell(y, Math.PI, TAU), S, false); });
+    k.line([ox - rx, 2.6], [ox - rx, -2.5], 0, S); k.line([ox + rx, 2.6], [ox + rx, -2.5], 0, S);
+    k.fill(function (x, y) {
+      var u = (x - ox) / rx; if (Math.abs(u) > 0.93) return 0;
+      var drop = ry * Math.sqrt(1 - u * u), edge = Math.min(Math.abs(y + drop - 0.9), Math.abs(y + drop + 0.8), Math.abs(y + drop + 2.5), Math.abs(y + drop - 2.6));
+      return y < 2.6 - drop && y > -2.5 - drop && edge > 0.14 ? clamp(0.1 + (u + 0.55) * 0.62, 0, 1) : 0;
+    }, ox - rx, ox + rx, -3.2, 2.6, 0.8, 0.24);
+    k.tone = 1; k.size = 1.2;
+    [1.35, -0.35, -2.05].forEach(function (y) { k.dot(ox - 1.7, y - 0.42, 1.2, 1.9); });
+    k.line([2.1, 0], [5.0, 0], 0, S);
+    k.poly([[4.3, 0.65], [5.05, 0], [4.3, -0.65]], 0, 0.14, false);
+    k.run([[2.1, 0, 0.1], [5.0, 0, 0.1]], 3.6, 1.4);
+  };
+
+  // Frontend: a browser window
+  SHAPES.browser = function (k) {
+    k.poly(rrPath(0, 0, 0, 9.0, 6.6, 0.4, S), 0, S, true);
+    k.line([-4.5, 2.0], [4.5, 2.0], 0, S);
+    [-3.9, -3.35, -2.8].forEach(function (x) { k.ring(x, 2.65, 0.2, 0.17, 0.1); });
+    k.poly(rrPath(1.0, 2.65, 0.2, 5.6, 0.66, 0.33, S), 0.2, S, true);
+    k.line([0.5, 1.1], [3.8, 1.1], 0.2, S); k.line([0.5, 0.3], [3.8, 0.3], 0.2, S); k.line([0.5, -0.5], [2.6, -0.5], 0.2, S);
+    k.tone = 1;
+    k.poly(rrPath(-2.05, -0.55, 0.5, 3.9, 3.6, 0.18, S), 0.5, S, true);
+    k.fill(function (x, y) {
+      if (!inBox(x, y, -2.05, -0.55, 3.9, 3.6, 0.2)) return 0;
+      var hill = -1.1 + 0.75 * Math.sin((x + 3.0) * 1.35), sun = Math.hypot(x + 1.15, y - 0.45);
+      return y < hill ? 1.05 : sun < 0.48 ? 1.05 : 0.22;
+    }, -4.0, 0, -2.3, 1.2, 0.5, 0.215);
+    k.poly(rrPath(1.6, -1.9, 0.4, 2.2, 0.9, 0.25, S), 0.4, S, true);
+  };
+
+  // Cloud and tools: a cloud with something on its way up
+  SHAPES.cloud = function (k) {
+    var circles = [[-2.7, -0.7, 1.6], [-0.9, 0.8, 2.2], [1.5, 0.5, 1.9], [3.1, -0.7, 1.6]], O = [0.1, -0.6], floor = -2.3, dense = [], i, j;
+    for (i = 0; i < 360; i++) {
+      var a = TAU * i / 360, dx = Math.cos(a), dy = Math.sin(a), best = 0;
+      for (j = 0; j < circles.length; j++) {
+        var c = circles[j], ox = O[0] - c[0], oy = O[1] - c[1], b = ox * dx + oy * dy, cc = ox * ox + oy * oy - c[2] * c[2], disc = b * b - cc;
+        if (disc >= 0) { var t = -b + Math.sqrt(disc); if (t > best) best = t; }
       }
+      if (dy < 0) {          // a flat base between the two outer lobes
+        var tf = (floor - O[1]) / dy, xf = O[0] + dx * tf;
+        best = xf > -2.7 && xf < 3.1 ? tf : Math.min(best, tf);
+      }
+      dense.push([O[0] + dx * best - 0.1, O[1] + dy * best, 0]);
+    }
+    k.curve(dense, S, true);
+    k.fill(function (x, y) {
+      if (!inPoly(dense, x, y) || !inPoly(dense, x + 0.16, y - 0.12) || !inPoly(dense, x - 0.16, y + 0.1)) return 0;
+      if (Math.abs(x) < 1.05 && y < 1.15) return 0;
+      return clamp(0.62 - (y + 1.2) * 0.26 + x * 0.05, 0, 1);
+    }, -4.6, 4.8, -2.2, 3, 0, 0.25);
+    k.tone = 1; k.size = 1.35;
+    k.line([0, -3.7], [0, 0.6], 0.5, S);
+    k.poly([[-0.85, -0.2], [0, 0.72], [0.85, -0.2]], 0.5, 0.14, false);
+    k.run([[0, -3.7, 0.5], [0, 0.6, 0.5]], 3.2, 1.1);
+  };
+
+  // About: a dial, because the work is measured
+  SHAPES.dial = function (k) {
+    var a0 = -0.52, a1 = Math.PI + 0.52, R1 = 4.3, i;
+    k.curve(arcPath(0, 0, 0, R1, a0, a1, S), S, false);
+    k.curve(arcPath(0, 0, 0, 2.6, a0, a1, S), S, false);
+    for (i = 0; i <= 20; i++) {
+      var a = a0 + (a1 - a0) * i / 20, big = i % 5 === 0;
+      k.line([Math.cos(a) * (R1 + 0.22), Math.sin(a) * (R1 + 0.22)], [Math.cos(a) * (R1 + (big ? 0.95 : 0.52)), Math.sin(a) * (R1 + (big ? 0.95 : 0.52))], 0, big ? 0.13 : 0.15);
+    }
+    k.fill(function (x, y) {
+      var r = Math.hypot(x, y), a = Math.atan2(y, x); if (a < -Math.PI / 2) a += TAU;
+      if (r < 2.78 || r > R1 - 0.18 || a < a0 || a > a1) return 0;
+      return 0.18 + 0.95 * (1 - (a - a0) / (a1 - a0));
+    }, -R1, R1, -2.4, R1, 0, 0.235);
+    k.tone = 1; k.part = 1; k.size = 1.45;
+    k.poly([[-0.62, 0], [3.7, 0]], 0.6, 0.15, false);
+    k.part = 0; k.size = 1.2;
+    k.ring(0, 0, 0.6, 0.42, 0.13);
+    k.dot(0, 0, 0.7, 2.2);
+  };
+  SHAPES.dial.live = function (p, t) {
+    if (p[3] !== 1) return;
+    var a = 0.86 + 0.1 * Math.sin(t * 0.9) + 0.045 * Math.sin(t * 2.7), c = Math.cos(a), s = Math.sin(a), x = p[0];
+    p[0] = x * c; p[1] = x * s;
+  };
+
+  // Contact: a paper plane, on its way
+  SHAPES.plane = function (k) {
+    var N = [4.9, 3.5, 0.6], A = [-3.7, 0.9, 1.2], B = [-0.7, -0.3, -0.3], C = [2.3, -2.9, 1.2], D = [-0.5, -2.9, -0.9], F = [0.75, -1.35, -0.4];
+    k.poly([N, A, B], 0, S, true);
+    k.poly([N, B, C], 0, S, true);
+    k.poly([B, D, F], 0, S, false);
+    k.fill(function (x, y) { return inPoly([N, B, C], x, y) && inPoly([N, B, C], x + 0.17, y) && inPoly([N, B, C], x - 0.17, y) && inPoly([N, B, C], x, y + 0.2) ? 0.95 - (x + y) * 0.07 : 0; }, -0.7, 4.8, -2.9, 3.4, 0.3, 0.23);
+    k.fill(function (x, y) { return inPoly([B, D, F], x, y) ? 0.6 : 0; }, -0.7, 0.8, -2.9, -0.3, -0.5, 0.2);
+    k.tone = 1;
+    var trail = spline([[-1.2, -3.6, -0.6], [-2.6, -4.5, -0.8], [-4.4, -4.2, -0.6], [-4.9, -2.9, -0.2], [-3.9, -2.2, 0], [-3.1, -3.0, 0], [-3.9, -4.6, 0], [-6.0, -5.1, 0]], false, 16);
+    var d = resample(trail, 0.42, false);
+    for (var i = 0; i < d.length; i++) k.add(d[i][0], d[i][1], d[i][2], false, 1.25 - i / d.length * 0.6);
+  };
+  SHAPES.plane.live = function (p, t) { p[1] += Math.sin(t * 1.2 + p[0] * 0.12) * 0.16; p[2] += Math.sin(t * 0.8) * 0.2; };
+
+  var PROJECTS = ['doc', 'fish', 'radar', 'mesh', 'balancer', 'form'];
+  // page order, which is also the order the dots are matched in
+  var ORDER = ['orbit', 'grid'].concat(PROJECTS, ['net', 'db', 'browser', 'cloud', 'dial', 'plane']);
+
+  /* ==========================================================================
+     Building the body
+     ========================================================================== */
+  var CHUNK = 6;
+  var RING = { r: 7.5, y0: -1.1, tilt: 3.7, size: 3.5 };       // the orbit, in tenths of the portrait's width
+
+  function bounds(pts) {
+    var b = [1e9, -1e9, 1e9, -1e9];
+    pts.forEach(function (p) { if (p[0] < b[0]) b[0] = p[0]; if (p[0] > b[1]) b[1] = p[0]; if (p[1] < b[2]) b[2] = p[1]; if (p[1] > b[3]) b[3] = p[1]; });
+    return { cx: (b[0] + b[1]) / 2, cy: (b[2] + b[3]) / 2, w: b[1] - b[0], h: b[3] - b[2] };
+  }
+
+  function buildBody() {
+    var R = rng(20260611), defs = {};
+    ORDER.slice(2).forEach(function (name) {
+      var k = Kit(); SHAPES[name](k);
+      defs[name] = { pts: k.pts, edges: k.edges, runs: k.runs, b: bounds(k.pts), live: SHAPES[name].live || null };
+    });
+    var biggest = 0;
+    for (var n0 in defs) biggest = Math.max(biggest, defs[n0].pts.length);
+
+    // the six small copies, as sparse as they need to be to fit the same number of dots
+    var glyph;
+    for (MUL = 1.6; MUL < 3.2; MUL += 0.1) {
+      glyph = { pts: [], edges: [], runs: [], live: null };
+      PROJECTS.forEach(function (name, g) {
+        var k = Kit(); SHAPES[name](k);
+        var b = bounds(k.pts), s = Math.min(1 / b.w, 1 / b.h), base = glyph.pts.length;
+        k.pts.forEach(function (p) { glyph.pts.push([(p[0] - b.cx) * s, (p[1] - b.cy) * s, p[2] * s, p[3], p[4], g]); });
+        k.edges.forEach(function (e) { glyph.edges.push([base + e[0], base + e[1]]); });
+      });
+      if (glyph.pts.length <= biggest * 1.12) break;
+    }
+    MUL = 1;
+    defs.orbit = glyph; defs.grid = glyph;
+
+    var K = Math.ceil(Math.max(biggest, glyph.pts.length) / CHUNK) + 2, N = K * CHUNK;
+    var body = { N: N, K: K, shapes: {}, hash: new Float32Array(N) };
+    var c, i, j;
+    for (c = 0; c < K; c++) { var h = R(); for (i = 0; i < CHUNK; i++) body.hash[c * CHUNK + i] = h; }
+
+    // rough resting places, only used to match one shape's runs with the next one's
+    function rough(name, p) {
+      if (name === 'orbit' || name === 'grid') return [(p[5] % 2 ? 0.27 : -0.27) + p[0] * 0.4, 0.33 - Math.floor(p[5] / 2) * 0.33 + p[1] * 0.3];
+      var d = defs[name], m = Math.max(d.b.w, d.b.h); return [(p[0] - d.b.cx) / m, (p[1] - d.b.cy) / m];
     }
 
-    var M = P.length, i2;
-    // Points that carry an edge come first, so thinning the cloud on a slow device never breaks an outline.
-    var vi = [], fi = [], oi = [];
-    for (i2 = 0; i2 < M; i2++) (P[i2][4] === 1 ? vi : P[i2][4] === 2 ? fi : oi).push(i2);
-    function shuffle(a) { for (var n = a.length - 1; n > 0; n--) { var j = (R() * (n + 1)) | 0, t = a[n]; a[n] = a[j]; a[j] = t; } }
-    shuffle(vi); shuffle(fi); shuffle(oi);
-    var order = vi.concat(fi, oi), slot = new Uint32Array(M);
-    for (i2 = 0; i2 < M; i2++) slot[order[i2]] = i2;
+    var prev = null;   // per dot: its rough place in the shape before
+    ORDER.forEach(function (name) {
+      var d = defs[name], n = d.pts.length, nC = Math.ceil(n / CHUNK);
+      // source index of every slot in shape order; -1 - k marks a spare dot hidden behind dot k
+      var src = new Int32Array(N);
+      for (c = 0; c < K; c++) for (i = 0; i < CHUNK; i++) {
+        var q = c < nC ? c * CHUNK + i : ((c * 37) % nC) * CHUNK + i;
+        src[c * CHUNK + i] = c < nC && q < n ? q : -1 - Math.min(q, n - 1);
+      }
+      var perm = new Int32Array(K), flip = new Uint8Array(K);
+      for (c = 0; c < K; c++) perm[c] = c;
+      function at(slot) { var s = src[slot]; return rough(name, d.pts[s < 0 ? -1 - s : s]); }
+      if (prev) {
+        var cen = [], pc = [];
+        for (c = 0; c < K; c++) {
+          var a1 = at(c * CHUNK), a2 = at(c * CHUNK + CHUNK - 1);
+          cen.push([(a1[0] + a2[0]) / 2, (a1[1] + a2[1]) / 2, a1, a2]);
+          var p1 = prev[c * CHUNK], p2 = prev[c * CHUNK + CHUNK - 1];
+          pc.push([(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2, p1, p2]);
+        }
+        var cost = function (p, t) { var x = pc[p][0] - cen[t][0], y = pc[p][1] - cen[t][1]; return x * x + y * y; };
+        for (j = 0; j < K * 260; j++) {
+          var u = (R() * K) | 0, v = (R() * K) | 0;
+          if (cost(u, perm[v]) + cost(v, perm[u]) < cost(u, perm[u]) + cost(v, perm[v])) { var tmp = perm[u]; perm[u] = perm[v]; perm[v] = tmp; }
+        }
+        for (c = 0; c < K; c++) {
+          var t2 = cen[perm[c]], p0 = pc[c];
+          var same = Math.hypot(p0[2][0] - t2[2][0], p0[2][1] - t2[2][1]) + Math.hypot(p0[3][0] - t2[3][0], p0[3][1] - t2[3][1]);
+          var turned = Math.hypot(p0[2][0] - t2[3][0], p0[2][1] - t2[3][1]) + Math.hypot(p0[3][0] - t2[2][0], p0[3][1] - t2[2][1]);
+          flip[c] = turned < same ? 1 : 0;
+        }
+      }
+      if (name === 'grid') { perm = body.shapes.orbit.perm; flip = body.shapes.orbit.flip; }
 
-    var w = {
-      M: M, nV: vi.length,
-      hx: new Float32Array(M), hy: new Float32Array(M), hz: new Float32Array(M),
-      cl: new Int8Array(M), jit: new Float32Array(M),
-      ox: new Float32Array(M), oy: new Float32Array(M), oz: new Float32Array(M),
-      delay: new Float32Array(M),
-      members: [], edges: [], meta: meta
-    };
-    for (i2 = 0; i2 < M; i2++) {
-      var s2 = slot[i2], p = P[i2];
-      w.hx[s2] = p[0]; w.hy[s2] = p[1]; w.hz[s2] = p[2]; w.cl[s2] = p[3];
-      w.jit[s2] = 0.92 + R() * 0.2;
-      // where this point flies to when the page is scrolled: a direction and a distance
-      var od = [gauss(R), gauss(R), gauss(R)], oL = Math.hypot(od[0], od[1], od[2]) || 1, oR = 4 + R() * 10;
-      w.ox[s2] = od[0] / oL * oR; w.oy[s2] = od[1] / oL * oR; w.oz[s2] = od[2] / oL * oR;
-      w.delay[s2] = R() * 0.6;
-    }
-    for (var c = 0; c < CLUSTERS.length; c++) { w.members.push([]); w.edges.push([]); }
-    for (i2 = 0; i2 < M; i2++) if (w.cl[i2] >= 0) w.members[w.cl[i2]].push(i2);
-    for (var e2 = 0; e2 < E.length; e2++) {
-      var ea = slot[E[e2][0]], eb = slot[E[e2][1]];
-      w.edges[E[e2][2]].push(ea < eb ? ea : eb, ea < eb ? eb : ea);
-    }
-    for (c = 0; c < CLUSTERS.length; c++) w.edges[c] = new Uint32Array(w.edges[c]);
-    return w;
+      var sh = {
+        name: name, live: d.live, b: d.b, perm: perm, flip: flip, glyphs: name === 'orbit' || name === 'grid',
+        x: new Float32Array(N), y: new Float32Array(N), z: new Float32Array(N), s: new Float32Array(N), tone: new Float32Array(N), part: new Int8Array(N), edges: null, runs: d.runs
+      };
+      var dotOf = new Int32Array(n).fill(-1), next = new Array(N);
+      for (c = 0; c < K; c++) for (i = 0; i < CHUNK; i++) {
+        var slot = perm[c] * CHUNK + (flip[c] ? CHUNK - 1 - i : i), si = src[slot], id = c * CHUNK + i, pt = d.pts[si < 0 ? -1 - si : si];
+        var ox = sh.glyphs ? 0 : d.b.cx, oy = sh.glyphs ? 0 : d.b.cy;
+        sh.x[id] = pt[0] - ox; sh.y[id] = pt[1] - oy; sh.z[id] = pt[2];
+        sh.s[id] = si < 0 ? 0 : pt[3]; sh.tone[id] = pt[4]; sh.part[id] = pt[5];
+        if (si >= 0) dotOf[si] = id;
+        next[id] = rough(name, pt);
+      }
+      var ed = new Uint32Array(d.edges.length * 2);
+      d.edges.forEach(function (e, m) { ed[m * 2] = dotOf[e[0]]; ed[m * 2 + 1] = dotOf[e[1]]; });
+      sh.edges = ed;
+      if (!sh.glyphs) sh.runs.forEach(function (r) { if (r.done) return; r.done = true; r.path.forEach(function (p) { p[0] -= d.b.cx; p[1] -= d.b.cy; }); });
+      body.shapes[name] = sh;
+      prev = next;
+    });
+    return body;
   }
 
   /* ==========================================================================
      Engine
      ========================================================================== */
-  var BUCKETS = 6;
-  var B_ALPHA = [0.34, 0.48, 0.68, 0.92, 0.72, 0.44];
-  var B_SIZE = [0.85, 0.95, 1.0, 1.0, 1.05, 1.15];
-  var STD_HZ = [60, 72, 75, 90, 100, 120, 144, 165, 240];
-  var NEIGHBOURS = 14;
-  var QUERY_RADIUS = 150;
+  var NEIGHBOURS = 12, QUERY = 120, CAM = 26;
 
-  function Scene(canvas, opts, post) {
-    var self = this;
-    var W = opts.w, H = opts.h, dpr = opts.dpr || 1;
-    var ctx = canvas.getContext('2d', { alpha: true, desynchronized: true });
-    var world = buildWorld();
-    var M = world.M;
-    var NC = CLUSTERS.length;
+  /* Two canvases take turns, so the drawing never has to chase the page:
+     - home  sits inside the free space it is drawn for. The browser scrolls it with that space, stuck or not, so while
+             a section is read the drawing and the page cannot drift apart by even a pixel.
+     - fly   covers the screen, and is only shown for the second or so it takes to travel to the next section.
+     The painting happens in a worker and the canvases belong to the page, so a change-over is a short conversation
+     (`say` and `handle`), and both canvases show the same picture until it is finished: nothing blinks. */
+  function Scene(fly, home, opts, say) {
+    var ink = INK, accent = COBALT;           // lighter at night
+    var W = opts.w, H = opts.h, dpr = opts.dpr || 1, reduced = !!opts.reduced;
+    var F = fly.getContext('2d'), G = home.getContext('2d'), rF = 1, rG = 1;
+    var body = buildBody(), N = body.N, K = body.K;
 
-    var reduced = !!opts.reduced;
-    var coarse = !!opts.coarse;
-    var cores = opts.cores || 4;
+    var X = new Float32Array(N), Y = new Float32Array(N), Z = new Float32Array(N);
+    var VX = new Float32Array(N), VY = new Float32Array(N), VZ = new Float32Array(N);
+    var SZ = new Float32Array(N), TN = new Float32Array(N), OFF = new Float32Array(N);    // size, tone, distance from home
+    var px = new Float32Array(N), py = new Float32Array(N), pr = new Float32Array(N), grp = new Int8Array(N);
+    var target = new Array(N), dueAt = new Float32Array(N);       // the shape each dot is heading for, and when it leaves
+    var R = rng(7);
 
-    // quality: fraction of points drawn, and pixel ratio multiplier
-    var quality = coarse ? 0.52 : (cores >= 8 ? 1 : 0.82);
-    var pixelScale = 1;
+    var stops = [], stop = 0, hold = null, scrollY = 0, edge = 1e9, photo = null;
+    var pointer = { x: 0, y: 0, on: false };
+    var shape = null, prevShape = null, gridCols = 2;
+    var offF = [0, 0], vF = [0, 0], offS = [0, 0], vS = [0, 0], scl = 0, sclV = 0;    // the flight between two stops: a quick and a slow follower
+    var ry = 0, ryV = 0, rx = 0, rxV = 0, spin = 0.5, lastY = 0, vel = 0, formed = 0;
+    var started = false, t = 0, lastNow = 0, bornAt = 0, queued = false, pixelScale = 1, slow = 0, frames = 0;
+    var mode = 'fly', both = 0, acked = false, homeStop = -1, hw = 0, hh = 0;      // fly, place, land, home, lift; and the home canvas
 
-    // inputs (latest values posted by the page)
-    var scrollY = 0, marks = null, edgeDocY = 1e9;
-    var pointer = { x: -1, y: -1, on: false, last: 0 };
-    var focus = -1;
-    var labels = [];
-
-    // springs
-    var uS = 0, uV = 0;                 // station parameter
-    var drS = 0, drV = 0;               // progress through the current park (see scrollToU)
-    var yawS = 0, yawV = 0, pitS = 0, pitV = 0;
-    var focusW = 0, focusWV = 0, focusIdx = -1;
-    var act = new Float32Array(NC), actV = new Float32Array(NC);
-    var camSpeed = 0;
-    var disA = new Float32Array(NC + 1);   // how far each cluster is from taking its shape (index c+1; 0 is the wall)
-    var bcx = new Float32Array(NC + 1), bcz = new Float32Array(NC + 1), bcos = new Float32Array(NC + 1), bsin = new Float32Array(NC + 1);
-    bcos[0] = 1;   // index 0 is the wall, which never turns
-    var scat = 0, scatV = 0, syS = -1, syV = 0, svE = 0;   // how far the figure is scattered, and the scroll speed behind it
-    var px = -1, py = -1, pxV = 0, pyV = 0;   // smoothed query position
-
-    // per-frame buffers
-    var sx = new Float32Array(M), sy = new Float32Array(M);
-    var psx = new Float32Array(M), psy = new Float32Array(M);
-    var sr = new Float32Array(M);
-    var skey = new Int32Array(M);
-    var sorted = new Uint32Array(M);
-    var NB = 10;                        // x-bands: the left fade is baked into point alpha, not a full-screen mask pass
-    var K = (NC + 1) * BUCKETS * 2 * NB;
-    var bandA = new Float32Array(NB), bandW = -1, bandWide = null;
-    var cursor = new Int32Array(K);
-    var counts = new Int32Array(K + 1);
-    var streaks = new Uint32Array(M), nStreaks = 0;
-    var nearI = new Int32Array(NEIGHBOURS), nearD = new Float32Array(NEIGHBOURS), nNear = 0;
-
-    var started = false, startT = 0, introDur = 2.7;
-    var missEMA = 0, lastT = 0, frames = 0, ticks = 0, skip = 1, baseHz = 60, introGrace = 150, dtEMA = 1 / 60, periodGuess = 1 / 60, samples = [], slowRun = 0;
-    var raf = null, queued = false, hasWorkerRaf = typeof root.requestAnimationFrame === 'function';
-    var dirty = true;
-
-    // sprites for out-of-focus discs
-    var sprites = makeSprites();
-    function makeSprites() {
-      var out = {};
-      [['ink', INK], ['cobalt', COBALT], ['paper', PAPER]].forEach(function (pair) {
-        var c = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(64, 64) : root.document.createElement('canvas');
-        c.width = 64; c.height = 64;
-        var g = c.getContext('2d');
-        var grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
-        var col = pair[1];
-        grad.addColorStop(0, 'rgba(' + col.join(',') + ',1)');
-        grad.addColorStop(0.55, 'rgba(' + col.join(',') + ',0.55)');
-        grad.addColorStop(1, 'rgba(' + col.join(',') + ',0)');
-        g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
-        out[pair[0]] = c;
-      });
-      return out;
+    function ratio(w, h) {
+      var r = Math.min(dpr, 2) * pixelScale, area = w * h * r * r, cap = 2.6e6;
+      return area > cap ? r * Math.sqrt(cap / area) : r;
     }
-
     function applySize() {
-      // The figure is soft dots and hairlines, so it does not need a retina backing store.
-      // Fill cost scales with pixels, so cap both the ratio and the total.
-      var pr = Math.max(0.5, Math.min(dpr, 1.5) * pixelScale);
-      var area = W * H * pr * pr, cap = 2.2e6;
-      if (area > cap) pr *= Math.sqrt(cap / area);
-      canvas.width = Math.max(1, Math.round(W * pr));
-      canvas.height = Math.max(1, Math.round(H * pr));
-      ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
-      dirty = true;
+      rF = ratio(W, H); fly.width = Math.max(1, Math.round(W * rF)); fly.height = Math.max(1, Math.round(H * rF));
     }
     applySize();
 
-    /* ---- springs: critically damped, independent of frame rate ---- */
-    function damp(cur, target, vel, omega, dt) {
-      var x = omega * dt;
-      var e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x);
-      var ch = cur - target;
-      var tmp = (vel + omega * ch) * dt;
-      return [target + (ch + tmp) * e, (vel - omega * tmp) * e];
+    function spring(cur, goal, v, om, dt) {      // critically damped, independent of frame rate
+      var x = om * dt, e = 1 / (1 + x + 0.48 * x * x + 0.235 * x * x * x), ch = cur - goal, tmp = (v + om * ch) * dt;
+      return [goal + (ch + tmp) * e, (v - om * tmp) * e];
     }
 
-    function crom(p0, p1, p2, p3, t) {
-      var t2 = t * t, t3 = t2 * t;
-      return 0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
+    /* The middle of a stop's free space on screen: the same arithmetic the browser does for `position: sticky`. */
+    function anchor(s) {
+      var top = s.sticky ? clamp(scrollY + s.stick, s.top, Math.max(s.top, s.bottom - s.h)) : s.top;
+      return [s.x + s.w / 2, top - scrollY + s.sh / 2];
     }
-    function stationAt(u, key) {
-      var n = STATIONS.length;
-      var i = clamp(Math.floor(u), 0, n - 2), t = clamp(u - i, 0, 1);
-      var a = STATIONS[Math.max(0, i - 1)][key], b = STATIONS[i][key], c = STATIONS[i + 1][key], d = STATIONS[Math.min(n - 1, i + 2)][key];
-      return [crom(a[0], b[0], c[0], d[0], t), crom(a[1], b[1], c[1], d[1], t), crom(a[2], b[2], c[2], d[2], t)];
+    function gridFor(s) { return s.w > s.sh * 1.15 ? 3 : 2; }
+    // how many pixels one shape unit is, so the shape fills the space it has been given
+    function fit(s, sh) {
+      if (sh.name === 'orbit') return s.w / 10;
+      if (sh.name === 'grid') { var c = gridFor(s), r = 6 / c; return Math.min(s.w / (c * 4.3), s.sh / (r * 4.0)); }
+      return Math.min(s.w / (sh.b.w + 0.9), s.sh / (sh.b.h + 0.9), 92);
+    }
+    // room around the free space, for shapes that move, turn or pass in front of the portrait
+    function homeSize(s) {
+      if (s.shape === 'orbit') return [Math.ceil(s.w * 2.2), Math.ceil(s.w * 2.1)];
+      var m = clamp(Math.min(s.w, s.sh) * 0.16, 26, 96); return [Math.ceil(s.w + m * 2), Math.ceil(s.sh + m * 2)];
     }
 
-    /* Where the camera should be for a scroll position. marks[k] = [start, end]: the camera is parked on
-       station k for scrollY in that range, and flies to station k+1 between end and the next start.
-       Returns [u, dr]: u is the position along the stations, dr a sawtooth that rises 0 → 1 through a park
-       and falls 1 → 0 during the flight after it, so the slow drift inside a park never jumps. */
-    var uOut = [0, 0];
-    function fly(t) { return lerp(t, smooth(t), 0.7); }
-    function scrollToU(y) {
-      var n = STATIONS.length;
-      if (!marks || marks.length !== n) { uOut[0] = 0; uOut[1] = 0; return uOut; }
-      if (y <= marks[0][0]) { uOut[0] = 0; uOut[1] = 0; return uOut; }
-      var k = 0;
-      while (k < n - 1 && y >= marks[k + 1][0]) k++;
-      var s0 = marks[k][0], e0 = marks[k][1];
-      if (k === n - 1 || y <= e0) {
-        uOut[0] = k; uOut[1] = (e0 > s0 && k < n - 1) ? clamp((y - s0) / (e0 - s0), 0, 1) : 0;
-        return uOut;
+    function setShape(name) {
+      var sh = body.shapes[name];
+      if (!sh || sh === shape) return;
+      prevShape = shape; shape = sh;
+      var tall = sh.glyphs ? 12 : sh.b.h;
+      for (var i = 0; i < N; i++) {
+        // leave from the top down, a run at a time
+        var first = i - i % CHUNK, down = sh.glyphs ? sh.part[first] / 6 : clamp(0.5 - sh.y[first] / tall, 0, 1);
+        dueAt[i] = reduced || !prevShape ? 0 : t + down * 0.26 + body.hash[i] * 0.16;
+        if (!target[i]) target[i] = sh;
       }
-      var tt = clamp((y - e0) / ((marks[k + 1][0] - e0) || 1), 0, 1), te = fly(tt);
-      uOut[0] = k + te; uOut[1] = 1 - te;
-      return uOut;
+    }
+    function setStop(i) {
+      if (i === stop || !stops[i]) return;
+      var from = stops[stop], a = from ? anchor(from) : null; stop = i;
+      if (from && from.slot === stops[i].slot) { if (homeStop >= 0) homeStop = i; return; }      // same space, new shape: nothing to fly to
+      if (mode === 'home' || (mode === 'land' && both > 1)) { mode = 'lift'; both = 0; acked = false; } else if (mode !== 'lift') mode = 'fly';
+      var b = anchor(stops[i]);
+      if (a) for (var k = 0; k < 2; k++) {
+        var lim = k ? H : W;
+        // arriving from far away (a jump link) starts just off screen rather than thousands of pixels out
+        offF[k] = clamp(a[k] + offF[k], -0.5 * lim, 1.5 * lim) - b[k];
+        offS[k] = clamp(a[k] + offS[k], -0.5 * lim, 1.5 * lim) - b[k];
+      }
+    }
+    function choose() { if (stops.length) setShape(hold || stops[stop].shape); }
+
+    var q = [0, 0, 0, 0];
+    function goal(sh, i) {          // where dot i belongs right now, in q
+      if (sh.name === 'orbit') {
+        var a = spin + sh.part[i] * TAU / 6, sz = RING.size;
+        var zz = RING.r * Math.cos(a);
+        q[0] = RING.r * Math.sin(a) + sh.x[i] * sz; q[1] = RING.y0 - RING.tilt * Math.cos(a) + sh.y[i] * sz; q[2] = zz + sh.z[i] * sz;
+        return;
+      }
+      if (sh.name === 'grid') {
+        var g = sh.part[i], rows = 6 / gridCols, col = g % gridCols, row = (g / gridCols) | 0;
+        q[0] = (col - (gridCols - 1) / 2) * 4.3 + sh.x[i] * 3.1; q[1] = ((rows - 1) / 2 - row) * 4.0 + sh.y[i] * 3.1 + (reduced ? 0 : Math.sin(t * 0.9 + g * 1.3) * 0.09); q[2] = sh.z[i] * 3.1;
+        return;
+      }
+      q[0] = sh.x[i]; q[1] = sh.y[i]; q[2] = sh.z[i];
+      if (sh.live && !reduced) {
+        q[0] += sh.b.cx; q[1] += sh.b.cy; q[3] = sh.part[i]; sh.live(q, t); q[0] -= sh.b.cx; q[1] -= sh.b.cy;
+      } else if (sh.name === 'dial' && sh.part[i] === 1) {
+        q[0] += sh.b.cx; q[1] += sh.b.cy; q[3] = 1; sh.live(q, 0); q[0] -= sh.b.cx; q[1] -= sh.b.cy;
+      }
     }
 
-    /* ---- the frame ---- */
-    var cpuEMA = 0;
+    var GR = 2 * 3 * 2, lists = [], len = new Int32Array(GR);   // group = side * 6 + depth * 2 + tone
+    for (var gi = 0; gi < GR; gi++) lists.push(new Uint32Array(N));
+    var D_ALPHA = [0.5, 0.78, 0.95];
+    var nearI = new Int32Array(NEIGHBOURS), nearD = new Float32Array(NEIGHBOURS);
+
+    /* One step of the change-over, once a frame. `left` is how much of the flight is still to go. */
+    function handover(left) {
+      if (mode === 'fly' && (reduced || left < 24)) { var z = homeSize(stops[stop]); mode = 'place'; say({ type: 'place', stop: stop, w: z[0], h: z[1] }); }
+      else if (mode === 'land' || mode === 'lift') { both++; if (both === 2) say({ type: 'show', home: mode === 'land' }); if (acked && ++acked > 3) { mode = mode === 'land' ? 'home' : 'fly'; if (mode === 'home') F.clearRect(0, 0, W, H); else homeStop = -1; } }
+    }
+    function sizeHome(w, h) { hw = w; hh = h; rG = ratio(w, h); home.width = Math.round(w * rG); home.height = Math.round(h * rG); }
+
     function frame(now) {
       queued = false;
-      if (!started) { schedule(); return; }
-      if (skip > 1 && !reduced && (++ticks % skip) !== 0) { schedule(); return; }
-      var cpu0 = performance.now();
-      var t = now / 1000;
-      var dt = lastT ? clamp(t - lastT, 0.0005, 0.05) : 1 / 60;
-      lastT = t;
-      frames++;
+      if (!started || !stops.length) return;
+      var dt = lastNow ? clamp((now - lastNow) / 1000, 0.0005, 0.05) : 1 / 60; lastNow = now; t = reduced ? 0 : t + dt; frames++;
+      var i, s, st = stops[stop], view = anchor(st);
+
+      vel += (clamp((scrollY - lastY) / dt, -4000, 4000) - vel) * Math.min(1, dt * 9); lastY = scrollY;
+      // nothing to draw while the drawing is off screen: a phone reading the text below gets all its power back
+      if (mode === 'home' && !reduced && (view[1] + hh / 2 < -60 || view[1] - hh / 2 > H + 60)) { schedule(); return; }
       governor(dt);
+      if (!reduced) spin += (0.17 + Math.min(Math.abs(vel) * 0.0005, 1.1)) * dt;
 
-      var tin = t - startT;
-      var intro = reduced ? 1 : clamp(tin / introDur, 0, 1);
-      var introE = easeOut(intro);
-
-      // --- camera state ---
-      var tgt = scrollToU(scrollY), uTarget = tgt[0], drTarget = tgt[1];
-      var s;
-      if (reduced) {
-        uS = uTarget; uV = 0; drS = drTarget; drV = 0; yawS = pitS = 0; yawV = pitV = 0;
-        focusW = focus >= 0 ? 1 : 0; focusIdx = focus >= 0 ? focus : focusIdx;
-      } else {
-        // quick enough that the camera is where the content says it should be, soft enough to take the steps out of a wheel
-        s = damp(uS, uTarget, uV, 22, dt); uS = s[0]; uV = s[1];
-        s = damp(drS, drTarget, drV, 14, dt); drS = s[0]; drV = s[1];
-        var yawT = pointer.on ? (pointer.x / W - 0.5) * 0.30 : 0;
-        var pitT = pointer.on ? (pointer.y / H - 0.5) * -0.16 : 0;
-        s = damp(yawS, yawT, yawV, 3.2, dt); yawS = s[0]; yawV = s[1];
-        s = damp(pitS, pitT, pitV, 3.2, dt); pitS = s[0]; pitV = s[1];
-        if (focus >= 0) focusIdx = focus;
-        s = damp(focusW, focus >= 0 ? 1 : 0, focusWV, 5.0, dt); focusW = s[0]; focusWV = s[1];
-      }
-
-      // Scroll speed drives the scatter: points leave their shape only while the page is moving, and
-      // come back together when it stops. It rises quickly and settles more slowly.
-      // The speed is read from a smoothed copy of the scroll position: scroll messages arrive in uneven steps, and
-      // differencing them directly made the scatter pulse.
-      if (syS < 0) syS = scrollY;
-      s = damp(syS, scrollY, syV, 16, dt); syS = s[0]; syV = s[1];
-      svE += (Math.abs(syV) - svE) * Math.min(1, dt * 14);
-      var scTarget = reduced ? 0 : smooth((svE - 240) / 1500);
-      s = damp(scat, scTarget, scatV, scTarget > scat ? 15 : 4.4, dt); scat = clamp(s[0], 0, 1); scatV = s[1];
-
-      var P = stationAt(uS, 'p'), T = stationAt(uS, 't');
-      if (focusIdx >= 0 && focusW > 0.001) {
-        var cdef = CLUSTERS[focusIdx];
-        var fd = focusIdx < NPROJ ? 24 : 26;     // a project's case opening moves the camera in closer than a skill hover does
-        var fp = [cdef.c[0] + cdef.out[0] * fd, cdef.c[1] + 2.2, cdef.c[2] + cdef.out[2] * fd];
-        var w8 = smooth(focusW);
-        P = [lerp(P[0], fp[0], w8), lerp(P[1], fp[1], w8), lerp(P[2], fp[2], w8)];
-        T = [lerp(T[0], cdef.c[0], w8), lerp(T[1], cdef.c[1], w8), lerp(T[2], cdef.c[2], w8)];
-      }
-
-      // orbit around the target: pointer parallax, slow idle sway, intro swing
-      var vx = P[0] - T[0], vy = P[1] - T[1], vz = P[2] - T[2];
-      var dist = Math.hypot(vx, vy, vz);
-      var horiz = Math.hypot(vx, vz);
-      var az = Math.atan2(vz, vx), el = Math.atan2(vy, horiz);
-      var idle = reduced ? 0 : Math.sin(t * 0.11) * 0.06 + t * 0.0;
-      var kk = clamp(Math.floor(uS), 0, STATIONS.length - 2), ff = clamp(uS - kk, 0, 1);
-      var orbA = lerp(STATIONS[kk].orb, STATIONS[kk + 1].orb, ff), dolA = lerp(STATIONS[kk].dolly, STATIONS[kk + 1].dolly, ff);
-      az += yawS + idle + (1 - introE) * 0.9 + orbA * (drS - 0.5);
-      el = clamp(el + pitS + (1 - introE) * 0.18, -1.2, 1.2);
-      dist *= (1 - (1 - introE) * 0.45) * (1 - dolA * drS);
-      var ce = Math.cos(el);
-      P = [T[0] + dist * ce * Math.cos(az), T[1] + dist * Math.sin(el), T[2] + dist * ce * Math.sin(az)];
-
-      // basis
-      var fx = T[0] - P[0], fy = T[1] - P[1], fz = T[2] - P[2];
-      var fl = Math.hypot(fx, fy, fz) || 1; fx /= fl; fy /= fl; fz /= fl;
-      var rx = -fz, ry = 0, rz = fx;                      // forward × up(0,1,0), so the picture is not turned around
-      var rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;
-      var ux = ry * fz - rz * fy, uy = rz * fx - rx * fz, uz = rx * fy - ry * fx;
-
-      var wide = W >= 1100;
-      var focal = (H * 0.5) / Math.tan(19 * Math.PI / 180) * (W >= 1320 ? 1 : wide ? 0.82 : W > 700 ? 0.9 : 0.8);
-      var cx = W * (wide ? 0.79 : W > 700 ? 0.66 : 0.5), cy = H * (W > 700 ? 0.5 : 0.31);
-      // points grow a little when the camera is far, so the overview keeps its presence
-      var rw = (wide ? 0.055 : 0.05) * (1 + 0.95 * smooth((dist - 32) / 36));
-      var edgeY = edgeDocY - scrollY;
-      var edgeOn = edgeY < H + 40;
-
-      // camera speed (for streaks)
-      var spd = Math.abs(uV) * 0.8 + Math.abs(yawV) * 4;
-      camSpeed += (spd - camSpeed) * Math.min(1, dt * 8);
-      var streakOn = false;   // points are not stretched into streaks while the camera moves: it read as elastic
-      var streakLen = clamp(camSpeed * 0.035, 0, 0.09);
-
-      // activity per cluster follows where the camera is looking
-      var maxAct = 0, nearest = -1, nearestD = 2.5;   // a cluster is active only when the camera is aimed at it
-      for (var c = 0; c < NC; c++) {
-        var cd0 = CLUSTERS[c];
-        var d0 = Math.hypot(T[0] - cd0.c[0], T[1] - cd0.c[1], T[2] - cd0.c[2]);
-        if (d0 < nearestD) { nearestD = d0; nearest = c; }
-      }
-      for (c = 0; c < NC; c++) {
-        var near = c === nearest ? 1 : 0;
-        if (focus >= 0 && focusW > 0.5) near = (c === focus) ? 1 : 0;
-        if (reduced) { act[c] = near; }
-        else { s = damp(act[c], near, actV[c], 7, dt); act[c] = clamp(s[0], 0, 1); actV[c] = s[1]; }
-        if (act[c] > maxAct) maxAct = act[c];
-      }
-
-      // A shape is whole only while the camera is parked on it. Between two stations both shapes are loose and keep
-      // moving, drawing in toward their outlines as the camera arrives, so a stop half-way still shows points on their way.
-      for (c = 0; c < NC; c++) {
-        var dd0 = c < NPROJ ? Math.abs(uS - (c + 1))
-                : uS < NPROJ + 1 ? NPROJ + 1 - uS : uS > NPROJ + 2 ? uS - (NPROJ + 2) : 0;
-        disA[c + 1] = reduced || dd0 >= 1 ? 0 : clamp(Math.sin(Math.PI * dd0) * 1.3, 0, 1);
-      }
-
-      // Every shape turns about its own vertical axis to face the camera, so none is ever seen edge-on.
-      for (c = 0; c < NC; c++) {
-        var cb = CLUSTERS[c], tc = Math.atan2(P[2] - cb.c[2], P[0] - cb.c[0]) - Math.atan2(cb.out[2], cb.out[0]);
-        tc = Math.atan2(Math.sin(tc), Math.cos(tc)) * 0.9;
-        bcx[c + 1] = cb.c[0]; bcz[c + 1] = cb.c[2]; bcos[c + 1] = Math.cos(tc); bsin[c + 1] = Math.sin(tc);
-      }
-
-      // query position, smoothed
-      var qOn = pointer.on || (coarse && !reduced);
-      var qx = pointer.x, qy = pointer.y;
-      if (coarse && !pointer.on && !reduced) {      // touch: a slow autonomous probe
-        qx = W * 0.5 + Math.sin(t * 0.7) * W * 0.28;
-        qy = H * 0.34 + Math.cos(t * 0.5) * H * 0.12;
-      }
-      if (qOn) {
-        if (px < 0) { px = qx; py = qy; }
-        else if (reduced) { px = qx; py = qy; }
-        else { s = damp(px, qx, pxV, 22, dt); px = s[0]; pxV = s[1]; s = damp(py, qy, pyV, 22, dt); py = s[0]; pyV = s[1]; }
-      }
-
-      // --- project ---
-      // left-hand fade, as alpha per x-band: the old mask was 1 - (0.74 -> 0.5 -> 0) over 0..0.72W
-      if (bandW !== W || bandWide !== wide) {
-        bandW = W; bandWide = wide;
-        for (var bb = 0; bb < NB - 1; bb++) {
-          var u0 = (bb + 0.5) / (NB - 1);                 // 0..1 across the faded region
-          var mk = u0 < 0.55 ? lerp(0.74, 0.5, u0 / 0.55) : lerp(0.5, 0, (u0 - 0.55) / 0.45);
-          bandA[bb] = 1 - mk;
+      var sT = fit(st, shape);
+      if (reduced || !scl) { scl = sT; offF[0] = offF[1] = offS[0] = offS[1] = 0; ry = rx = 0; }
+      else {
+        s = spring(scl, sT, sclV, 6.5, dt); scl = s[0]; sclV = s[1];
+        for (i = 0; i < 2; i++) {
+          s = spring(offF[i], 0, vF[i], 7.5, dt); offF[i] = s[0]; vF[i] = s[1];
+          s = spring(offS[i], 0, vS[i], 4.4, dt); offS[i] = s[0]; vS[i] = s[1];
         }
-        bandA[NB - 1] = 1;
+        // the figure turns a little as its section goes by, and leans toward the cursor
+        var gain = shape.name === 'orbit' ? 0.12 : shape.glyphs ? 0.35 : 1;
+        var turn = clamp((scrollY + H * 0.5 - st.mid) / H, -1, 1) * 0.42 + (pointer.on ? (pointer.x / W - 0.5) * 0.4 : 0) + Math.sin(t * 0.5) * 0.09;
+        var lean = pointer.on ? (pointer.y / H - 0.5) * 0.24 : 0;
+        s = spring(ry, turn * gain, ryV, 3.2, dt); ry = s[0]; ryV = s[1];
+        s = spring(rx, lean * gain, rxV, 3.2, dt); rx = s[0]; rxV = s[1];
       }
-      var bandEdge = W * 0.72, bandK = (NB - 1) / bandEdge;
-      var Nq = Math.max(400, (M * quality) | 0);
-      Nq = Math.min(Math.max(Nq, world.nV), M);   // outline points are never thinned
-      counts.fill(0);
-      nStreaks = 0; nNear = 0;
-      var worst = QUERY_RADIUS * QUERY_RADIUS;
-      var hx = world.hx, hy = world.hy, hz = world.hz, cl = world.cl, jit = world.jit;
-      var ox = world.ox, oy = world.oy, oz = world.oz, dl = world.delay;
-      var dF = dist;
-      var scatOn = scat > 0.002;
-      var NEAR = 0.8;
-      var introOn = intro < 1;
-      var i, p0, p1, p2, zz, k2, bk, sc, rad, key, side, kk;
 
-      for (i = 0; i < Nq; i++) {
-        p0 = hx[i]; p1 = hy[i]; p2 = hz[i];
-        var cb1 = cl[i] + 1, tdx = p0 - bcx[cb1], tdz = p2 - bcz[cb1];
-        p0 = bcx[cb1] + tdx * bcos[cb1] - tdz * bsin[cb1]; p2 = bcz[cb1] + tdx * bsin[cb1] + tdz * bcos[cb1];
-        if (scatOn) {
-          var lc = (scat - dl[i] * 0.5) / 0.7;
-          if (lc > 0) {
-            if (lc > 1) lc = 1;
-            lc = lc * lc * (3 - 2 * lc);
-            p0 += ox[i] * lc; p1 += oy[i] * lc; p2 += oz[i] * lc;
-          }
+      // as soon as what is left of the flight fits in the room around the space, the section's own canvas takes over
+      handover(Math.max(Math.abs(offS[0]), Math.abs(offS[1]), Math.abs(offF[0]), Math.abs(offF[1])));
+      // everything below is worked out around the middle of the free space, whichever canvas it ends up on
+      var atHome = mode === 'home', x0 = atHome ? -hw / 2 : -view[0], x1b = atHome ? hw / 2 : W - view[0], y0 = atHome ? -hh / 2 : -view[1], y1b = atHome ? hh / 2 : H - view[1];
+
+      /* ---- move every dot toward its place ---- */
+      var born = reduced ? 1 : clamp((t - bornAt) / 1.6, 0, 1), arrived = 0, cr = Math.cos(ry), sr = Math.sin(ry), cx = Math.cos(rx), sx = Math.sin(rx);
+      len.fill(0);
+      var ph = null, edgeY = edge - scrollY - view[1], ptx = pointer.x - view[0], pty = pointer.y - view[1];
+      if (photo) { ph = [photo.x - view[0], photo.y - scrollY - view[1], 0, 0]; ph[2] = ph[0] + photo.w; ph[3] = ph[1] + photo.h; if (ph[3] < y0 || ph[1] > y1b) ph = null; }
+      var nNear = 0, worst = QUERY * QUERY, dotPx = clamp(scl * (shape.glyphs ? 0.038 : 0.045), 1.05, 3);
+
+      for (i = 0; i < N; i++) {
+        if (target[i] !== shape && t >= dueAt[i]) target[i] = shape;
+        var sh = target[i], hs = body.hash[i];
+        goal(sh, i);
+        if (reduced) { X[i] = q[0]; Y[i] = q[1]; Z[i] = q[2]; SZ[i] = sh.s[i]; TN[i] = sh.tone[i]; OFF[i] = 0; arrived++; }
+        else {
+          var dx = q[0] - X[i], dy = q[1] - Y[i], dz = q[2] - Z[i], d = Math.sqrt(dx * dx + dy * dy + dz * dz);
+          var om = (6.8 + hs * 1.7) * (0.35 + 0.65 * born), k = om * om, c = 2 * om;
+          // a little sideways pull while far from home, the same way for all, so the body turns as it reshapes
+          var arc = Math.min(d, 6) * 6;
+          var ax = k * dx - c * VX[i] - (d > 0.4 ? dy / d * arc : 0), ay = k * dy - c * VY[i] + (d > 0.4 ? dx / d * arc : 0), az = k * dz - c * VZ[i];
+          VX[i] += ax * dt; VY[i] += ay * dt; VZ[i] += az * dt;
+          X[i] += VX[i] * dt; Y[i] += VY[i] * dt; Z[i] += VZ[i] * dt;
+          OFF[i] = d; if (d < 0.35) arrived++;
+          var e = Math.min(1, dt * 6.5);
+          SZ[i] += (sh.s[i] - SZ[i]) * e; TN[i] += (sh.tone[i] - TN[i]) * e;
         }
-        var dsv = disA[cb1];
-        if (dsv > 0.002) {
-          var lf = (dsv - dl[i] * 0.35) / 0.65;
-          if (lf > 0) {
-            if (lf > 1) lf = 1;
-            lf = lf * lf * (3 - 2 * lf);
-            var ph = dl[i] * 10.47, surge = (0.55 + 0.45 * Math.sin(t * 2.1 + ph)) * lf * 0.5, swirl = Math.sin(t * 1.3 + ph * 0.7) * lf * 0.28;
-            p0 += ox[i] * surge - oz[i] * swirl; p1 += oy[i] * surge; p2 += oz[i] * surge + ox[i] * swirl;
-          }
+
+        var x = X[i], y = Y[i], z = Z[i];
+        var x1 = x * cr + z * sr, z1 = z * cr - x * sr, y1 = y * cx - z1 * sx, z2 = z1 * cx + y * sx;
+        var f = CAM / Math.max(4, CAM - z2) * scl;
+        var ox = offF[0] + (offS[0] - offF[0]) * hs, oy = offF[1] + (offS[1] - offF[1]) * hs;
+        var sxp = ox + x1 * f, syp = oy - y1 * f;
+        px[i] = sxp; py[i] = syp; grp[i] = -1;
+        if (SZ[i] < 0.08 || sxp < x0 - 20 || sxp > x1b + 20 || syp < y0 - 20 || syp > y1b + 20) continue;
+        var side = syp > edgeY ? 1 : 0;
+        if (ph && sxp > ph[0] && sxp < ph[2] && syp > ph[1] && syp < ph[3]) {
+          if (z2 < 0 && sh.name === 'orbit') continue;            // round the back of the portrait
+          side = 1;
         }
-        if (introOn) {
-          var k = easeOut((tin - dl[i] * introDur * 0.6) / (introDur * 0.55));
-          var inv = (1 - k) * 6.5;
-          p0 += ox[i] * inv; p1 += oy[i] * inv; p2 += oz[i] * inv;
-        }
-        var ddx = p0 - P[0], ddy = p1 - P[1], ddz = p2 - P[2];
-        zz = ddx * fx + ddy * fy + ddz * fz;
-        if (zz < NEAR) { sx[i] = -9999; skey[i] = -1; continue; }
-        sc = focal / zz;
-        var X = cx + (ddx * rx + ddy * ry + ddz * rz) * sc;
-        var Y = cy - (ddx * ux + ddy * uy + ddz * uz) * sc;
-        sx[i] = X; sy[i] = Y;
-        if (X < -40 || X > W + 40 || Y < -40 || Y > H + 40) { skey[i] = -1; continue; }
+        // on the move a dot is lighter, so text it passes behind stays easy to read
+        pr[i] = dotPx * SZ[i] * (f / scl) * (1 - 0.42 * smooth((OFF[i] - 0.5) / 4)) * (0.3 + 0.7 * born);
+        var depth = z2 < -2.4 ? 0 : z2 < -0.35 ? 1 : 2;
+        var g2 = side * 6 + depth * 2 + (TN[i] > 0.5 ? 1 : 0);
+        grp[i] = g2; lists[g2][len[g2]++] = i;
 
-        var ratio = zz / dF;
-        bk = ratio < 0.55 ? 5 : ratio < 0.8 ? 4 : ratio < 1.1 ? 3 : ratio < 1.6 ? 2 : ratio < 2.6 ? 1 : 0;
-        rad = rw * sc * jit[i] * B_SIZE[bk];
-        sr[i] = rad < 0.4 ? 0.4 : rad > 7 ? 7 : rad;
-        side = edgeOn && Y > edgeY ? 1 : 0;
-        var band = wide ? (X >= bandEdge ? NB - 1 : (X * bandK) | 0) : NB - 1;
-        key = (((cl[i] + 1) * BUCKETS + bk) * 2 + side) * NB + band;
-        skey[i] = key; counts[key + 1]++;
-
-        if (streakOn && bk >= 3 && (i & 3) === 0) streaks[nStreaks++] = i;
-
-        if (qOn && bk >= 1) {
-          var qdx = X - px, qdy = Y - py, qd = qdx * qdx + qdy * qdy;
+        if (pointer.on) {
+          var qx = sxp - ptx, qy = syp - pty, qd = qx * qx + qy * qy;
           if (qd < worst) {
-            // insert into the small sorted list of nearest points
             var pos = nNear < NEIGHBOURS ? nNear++ : NEIGHBOURS - 1;
             while (pos > 0 && nearD[pos - 1] > qd) { nearD[pos] = nearD[pos - 1]; nearI[pos] = nearI[pos - 1]; pos--; }
             nearD[pos] = qd; nearI[pos] = i;
@@ -927,258 +796,136 @@
           }
         }
       }
+      formed += (arrived / N - formed) * (reduced ? 1 : Math.min(1, dt * 8));
 
-      // counting sort by (cluster, bucket, side)
-      for (kk = 0; kk < K; kk++) counts[kk + 1] += counts[kk];
-      // `counts` now holds starting offsets; scatter using a moving cursor
-      for (kk = 0; kk < K; kk++) cursor[kk] = counts[kk];
-      for (i = 0; i < Nq; i++) {
-        key = skey[i];
-        if (key >= 0) sorted[cursor[key]++] = i;
-      }
+      if (mode !== 'home') paint(F, rF, W, H, view[0], view[1]);
+      if (mode === 'home' || mode === 'land') paint(G, rG, hw, hh, hw / 2, hh / 2);
+      else if (mode === 'lift' && stops[homeStop]) { var was = anchor(stops[homeStop]); paint(G, rG, hw, hh, hw / 2 + view[0] - was[0], hh / 2 + view[1] - was[1]); }
 
-      // --- draw ---
-      ctx.clearRect(0, 0, W, H);
+      if (!reduced || mode !== 'home') schedule();
 
-      // streaks while flying
-      if (nStreaks > 0 && streakLen > 0.004) {
-        var dtInv = 1 / dt;
-        ctx.lineWidth = 1;
-        for (side = 0; side < 2; side++) {
-          ctx.strokeStyle = side ? 'rgba(233,235,240,0.30)' : 'rgba(16,19,38,0.20)';
-          ctx.beginPath();
-          var any = false;
-          for (kk = 0; kk < nStreaks; kk++) {
-            i = streaks[kk];
-            var sideI = edgeOn && sy[i] > edgeY ? 1 : 0;
-            if (sideI !== side) continue;
-            var vxs = (sx[i] - psx[i]) * dtInv, vys = (sy[i] - psy[i]) * dtInv;
-            if (psx[i] < -9000) continue;
-            var mx = vxs * streakLen, my = vys * streakLen;
-            var ml = Math.hypot(mx, my);
-            if (ml < 1.5) continue;
-            if (ml > 46) { mx *= 46 / ml; my *= 46 / ml; }
-            ctx.moveTo(sx[i], sy[i]); ctx.lineTo(sx[i] - mx, sy[i] - my); any = true;
-          }
-          if (any) ctx.stroke();
-        }
-      }
+      function paint(ctx, ratio, cw, chh, midX, midY) {
+      ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.clearRect(0, 0, Math.ceil(cw * ratio) + 1, Math.ceil(chh * ratio) + 1);
+      ctx.setTransform(ratio, 0, 0, ratio, midX * ratio, midY * ratio);
+      var i;
 
-      // edges of active clusters
+      // hairlines knit back in as neighbouring dots come together
+      var ed = shape.edges, tone, sd, any, lim2 = shape.glyphs ? 0.8 : 0.42; lim2 *= lim2;
       ctx.lineWidth = 0.9;
-      var edgeFade = clamp(1 - scat * 2.6, 0, 1);
-      for (c = 0; c < NC; c++) {
-        var ef = edgeFade * clamp(1 - disA[c + 1] * 1.6, 0, 1);
-        if (act[c] < 0.03 || ef < 0.02) continue;
-        var edgesC = world.edges[c], eN = edgesC.length;
-        ctx.strokeStyle = 'rgba(' + COBALT.join(',') + ',' + (0.5 * act[c] * ef).toFixed(3) + ')';
+      for (sd = 0; sd < 2; sd++) for (tone = 0; tone < 2; tone++) {
+        any = false; ctx.beginPath();
+        for (i = 0; i < ed.length; i += 2) {
+          var p = ed[i], r = ed[i + 1];
+          if (grp[p] < 0 || grp[r] < 0 || target[p] !== shape || target[r] !== shape) continue;
+          if ((grp[p] >= 6 ? 1 : 0) !== sd || (grp[p] & 1) !== tone) continue;
+          var ex = X[p] - X[r], ey = Y[p] - Y[r], ez = Z[p] - Z[r];
+          if (ex * ex + ey * ey + ez * ez > lim2) continue;
+          ctx.moveTo(px[p], py[p]); ctx.lineTo(px[r], py[r]); any = true;
+        }
+        if (any) { ctx.strokeStyle = 'rgba(' + (sd ? (tone ? WHITE : PAPER) : (tone ? accent : ink)) + ',' + (tone ? 0.6 : 0.42) + ')'; ctx.stroke(); }
+      }
+
+      // on the way, each run of dots holds together as a strand
+      if (formed < 0.97) {
+        ctx.strokeStyle = 'rgba(' + (edgeY < 0 ? PAPER : ink) + ',' + (0.3 * (1 - formed) * born).toFixed(3) + ')';
         ctx.beginPath();
-        for (kk = 0; kk < eN; kk += 2) {
-          var ea = edgesC[kk], eb = edgesC[kk + 1];
-          if (ea >= Nq || eb >= Nq) continue;
-          if (sx[ea] < -9000 || sx[eb] < -9000) continue;
-          ctx.moveTo(sx[ea], sy[ea]); ctx.lineTo(sx[eb], sy[eb]);
+        for (i = 0; i < N - 1; i++) {
+          if (i % CHUNK === CHUNK - 1 || OFF[i] < 0.4 || grp[i] < 0 || grp[i + 1] < 0) continue;
+          var tx = X[i] - X[i + 1], ty = Y[i] - Y[i + 1];
+          if (tx * tx + ty * ty < 1) { ctx.moveTo(px[i], py[i]); ctx.lineTo(px[i + 1], py[i + 1]); }
         }
         ctx.stroke();
       }
 
-      // points, one batched path per (cluster, depth bucket, side)
-      var dim = 1 - 0.2 * maxAct;
-      var aScale = wide ? 1 : 0.7;
-      var cursorBase = 0;
-      var bokeh = 0;
-      for (var cc = -1; cc < NC; cc++) {
-        var a2 = cc >= 0 ? act[cc] : 0;
-        var colInk = mix(INK, COBALT, a2);
-        var colPaper = mix(PAPER, WHITE, a2);
-        var cdim = cc >= 0 ? lerp(dim, 1, a2) : dim * 0.85;
-        for (bk = 0; bk < BUCKETS; bk++) {
-          for (side = 0; side < 2; side++) for (var bnd = 0; bnd < NB; bnd++) {
-            key = (((cc + 1) * BUCKETS + bk) * 2 + side) * NB + bnd;
-            var from = counts[key], to = key + 1 <= K - 1 ? counts[key + 1] : counts[K];
-            if (to <= from) continue;
-            // `counts[key]` was turned into start offsets; end is the next key's start
-            ctx.globalAlpha = B_ALPHA[bk] * cdim * aScale * bandA[bnd] * (bnd < NB - 1 && cc >= 0 ? lerp(0.38, 1, a2) : 1);
-            ctx.fillStyle = rgb(side ? colPaper : colInk);
-            ctx.beginPath();
-            for (var q2 = from; q2 < to; q2++) {
-              i = sorted[q2];
-              var r = sr[i], X2 = sx[i], Y2 = sy[i];
-              if (r < 1.0) ctx.rect(X2 - r, Y2 - r, r * 2, r * 2);
-              else { ctx.moveTo(X2 + r, Y2); ctx.arc(X2, Y2, r, 0, TAU); }
-            }
-            ctx.fill();
-            if (bk === 5 && bokeh < 240) {
-              var sp = side ? sprites.paper : (a2 > 0.5 ? sprites.cobalt : sprites.ink);
-              ctx.globalAlpha = 0.07 * cdim;
-              for (var q3 = from; q3 < to && bokeh < 240; q3 += 2) {
-                i = sorted[q3];
-                var br = sr[i] * 4.2;
-                if (br < 7) continue;
-                ctx.drawImage(sp, sx[i] - br, sy[i] - br, br * 2, br * 2); bokeh++;
-              }
-            }
-          }
+      var fade = 0.5 + 0.5 * smooth(formed / 0.8);       // and is lighter, so it never fights the text it passes behind
+      for (var g = 0; g < GR; g++) {
+        var n = len[g]; if (!n) continue;
+        var L = lists[g];
+        ctx.globalAlpha = D_ALPHA[((g % 6) / 2) | 0] * fade;
+        ctx.fillStyle = 'rgb(' + (g >= 6 ? (g & 1 ? WHITE : PAPER) : (g & 1 ? accent : ink)) + ')';
+        ctx.beginPath();
+        for (i = 0; i < n; i++) {
+          var id = L[i], rr = pr[id];
+          if (rr < 0.75) { rr = Math.max(rr, 0.4); ctx.rect(px[id] - rr, py[id] - rr, rr * 2, rr * 2); }
+          else { ctx.moveTo(px[id] + rr, py[id]); ctx.arc(px[id], py[id], rr, 0, TAU); }
         }
+        ctx.fill();
       }
       ctx.globalAlpha = 1;
-      // retrieval query: ring at the cursor and lines to its nearest points
-      if (qOn && px >= 0) {
-        var below = edgeOn && py > edgeY;
-        var qcol = below ? WHITE : COBALT;
-        var qs = qcol.join(',');
-        if (nNear > 0) {
-          ctx.lineWidth = 1;
-          for (kk = 0; kk < nNear; kk++) {
-            i = nearI[kk];
-            var fall = 1 - Math.sqrt(nearD[kk]) / QUERY_RADIUS;
-            ctx.strokeStyle = 'rgba(' + qs + ',' + (0.12 + 0.5 * fall).toFixed(3) + ')';
-            ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(sx[i], sy[i]); ctx.stroke();
-          }
-          ctx.fillStyle = 'rgb(' + qs + ')';
-          ctx.beginPath();
-          for (kk = 0; kk < nNear; kk++) {
-            i = nearI[kk];
-            var rr2 = Math.max(sr[i] * 1.5, 2.2);
-            ctx.moveTo(sx[i] + rr2, sy[i]); ctx.arc(sx[i], sy[i], rr2, 0, TAU);
-          }
-          ctx.fill();
-        }
-        ctx.strokeStyle = 'rgba(' + qs + ',0.75)'; ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.arc(px, py, 15, 0, TAU); ctx.stroke();
-        ctx.fillStyle = 'rgb(' + qs + ')';
-        ctx.beginPath(); ctx.arc(px, py, 2.2, 0, TAU); ctx.fill();
-      }
 
-      // labels for the cluster the camera is looking at
-      for (c = 0; c < NC; c++) {
-        var lb = labels[c];
-        if (!lb || act[c] < 0.04) continue;
-        var cd2 = CLUSTERS[c];
-        var lx = cd2.c[0] - P[0], ly = cd2.c[1] - P[1], lz = cd2.c[2] - P[2];
-        var lzz = lx * fx + ly * fy + lz * fz;
-        if (lzz < NEAR) continue;
-        var lsc = focal / lzz;
-        var LX = cx + (lx * rx + ly * ry + lz * rz) * lsc;
-        var LY = cy - (lx * ux + ly * uy + lz * uz) * lsc;
-        var tp = world.meta[c].top * lsc;
-        var ax = Math.min(Math.max(LX - lb.w * 0.5, 16), W - lb.w - 16), ay = Math.max(LY - tp - 16, lb.h + 76);
-        ctx.globalAlpha = act[c] * clamp(1 - disA[c + 1] * 1.2, 0, 1);
-        ctx.strokeStyle = 'rgba(' + COBALT.join(',') + ',0.7)'; ctx.lineWidth = 1;
-        ctx.beginPath(); ctx.moveTo(LX, ay + 2); ctx.lineTo(LX, ay + 12); ctx.stroke();
-        ctx.drawImage(lb.bitmap, ax, ay - lb.h, lb.w, lb.h);
+      // signals: a payment hopping between phones, orders on their way to a vehicle
+      var ra = smooth((formed - 0.86) / 0.12);
+      if (!reduced && ra > 0.02 && shape.runs.length) {
+        for (i = 0; i < shape.runs.length; i++) {
+          var run = shape.runs[i], m = run.path.length, T = (m - 1) * 0.1 / run.speed + run.gap;
+          var u = ((t + run.phase * T) % T) * run.speed / 0.1;
+          for (var w = 0; w < 7; w++) {
+            var at = u - w * 1.6; if (at < 0 || at > m - 1) continue;
+            var i0 = at | 0, fr = at - i0, p0 = run.path[i0], p1 = run.path[Math.min(i0 + 1, m - 1)];
+            var lx = p0[0] + (p1[0] - p0[0]) * fr, ly = p0[1] + (p1[1] - p0[1]) * fr, lz = p0[2] + (p1[2] - p0[2]) * fr + 0.15;
+            var rx1 = lx * cr + lz * sr, rz1 = lz * cr - lx * sr, ry1 = ly * cx - rz1 * sx, rz2 = rz1 * cx + ly * sx, rf = CAM / (CAM - rz2) * scl;
+            var RX = offF[0] + rx1 * rf, RY = offF[1] - ry1 * rf;
+            ctx.globalAlpha = ra * (1 - w / 7);
+            ctx.fillStyle = 'rgb(' + (RY > edgeY ? WHITE : accent) + ')';
+            ctx.beginPath(); ctx.arc(RX, RY, dotPx * (2.5 - w * 0.25), 0, TAU); ctx.fill();
+          }
+        }
         ctx.globalAlpha = 1;
       }
 
-      // remember positions for next frame's streaks
-      var tmpx = psx; psx = sx; sx = tmpx;
-      var tmpy = psy; psy = sy; sy = tmpy;
-      // keep both buffers marked invalid where unused
-      for (i = Nq; i < M; i++) { sx[i] = -9999; psx[i] = -9999; }
-
-      dirty = false;
-      cpuEMA += ((performance.now() - cpu0) - cpuEMA) * 0.05;
-      if (!reduced) schedule();
-      else if (dirty) schedule();
+      // the cursor is a query: the dots nearest to it answer
+      if (nNear > 2 && formed > 0.7) {
+        var col = pty > edgeY || (ph && ptx > ph[0] && ptx < ph[2] && pty > ph[1] && pty < ph[3]) ? WHITE : accent;
+        ctx.lineWidth = 1;
+        for (i = 0; i < nNear; i++) {
+          ctx.strokeStyle = 'rgba(' + col + ',' + (0.1 + 0.5 * (1 - Math.sqrt(nearD[i]) / QUERY)).toFixed(3) + ')';
+          ctx.beginPath(); ctx.moveTo(ptx, pty); ctx.lineTo(px[nearI[i]], py[nearI[i]]); ctx.stroke();
+        }
+        ctx.fillStyle = 'rgb(' + col + ')'; ctx.beginPath();
+        for (i = 0; i < nNear; i++) { var ni = nearI[i], nr = Math.max(pr[ni] * 1.5, 2.4); ctx.moveTo(px[ni] + nr, py[ni]); ctx.arc(px[ni], py[ni], nr, 0, TAU); }
+        ctx.fill();
+      }
+      }
     }
 
-    /* ---- frame pacing and quality governor ----
-       Uneven frames look worse than a steady lower rate, and changing quality
-       back and forth looks worse than either. So: it only ever steps down, in
-       this order (resolution is invisible on soft dots, point count is not),
-       waits after every step, and on a 100 Hz+ screen that can't keep up it
-       settles on every second refresh instead of alternating 8 and 16 ms.      */
-    var PX_STEPS = [1, 0.84, 0.7, 0.58], Q_STEPS = [1, 0.82, 0.66, 0.52, 0.4];
-    var pxStep = 0, qStep = quality >= 1 ? 0 : (quality >= 0.8 ? 1 : 3), cooldown = 0, calmRun = 0;
+    // if frames keep missing, lower the resolution (invisible on soft dots); never back and forth
     function governor(dt) {
-      if (root.__noGov) return;
-      if (frames <= 12) return;                  // ignore start-up hitches
-      if (samples.length < 48) {
-        samples.push(dt);
-        if (samples.length === 48) {
-          var sorted2 = samples.slice().sort(function (a, b) { return a - b; });
-          var med = sorted2[24];
-          var hz = 1 / med, best = 60, bd = 1e9;
-          for (var j = 0; j < STD_HZ.length; j++) {
-            var d = Math.abs(Math.log(hz / STD_HZ[j]));
-            if (d < bd) { bd = d; best = STD_HZ[j]; }
-          }
-          baseHz = best; periodGuess = 1 / best;
-          if (post) post({ type: 'stats', hz: best });
-        }
-        return;
-      }
-      if (introGrace > 0) { introGrace--; return; }   // the intro and font loading cause real but short hitches
-      dtEMA += (dt - dtEMA) * 0.1;
-      missEMA += ((dt > periodGuess * 1.5 ? 1 : 0) - missEMA) * 0.03;   // share of frames that missed their slot
-      if (cooldown > 0) { cooldown--; return; }
-      var slow = dtEMA > periodGuess * 1.3 || missEMA > 0.07;
-      if (slow) {
-        calmRun = 0; slowRun++;
-        if (slowRun < 24) return;
-        slowRun = 0;
-        if (baseHz >= 100 && skip === 1) skip = 2;                         // steady 60 beats a ragged 85
-        else if (pxStep < PX_STEPS.length - 1) { pxStep++; pixelScale = PX_STEPS[pxStep]; applySize(); }
-        else if (qStep < Q_STEPS.length - 1) { qStep++; quality = Q_STEPS[qStep]; }
-        else if (baseHz >= 100 && skip === 2 && dtEMA > periodGuess * 1.3) { skip = 3; }
-        periodGuess = skip / baseHz;
-        dtEMA = periodGuess; missEMA = 0; cooldown = 90;
-        if (post) post({ type: 'stats', q: quality, px: pixelScale, skip: skip });
-      } else {
-        slowRun = 0;
-        // one cautious step back up after a long calm spell, never faster
-        if (++calmRun > 1500 && (pxStep > 0 || qStep > 0)) {
-          calmRun = 0;
-          if (qStep > 0) { qStep--; quality = Q_STEPS[qStep]; } else { pxStep--; pixelScale = PX_STEPS[pxStep]; applySize(); }
-          cooldown = 240;
-          if (post) post({ type: 'stats', q: quality, px: pixelScale, skip: skip });
-        }
-      }
+      if (reduced || frames < 160) return;
+      slow += ((dt > 1 / 42 ? 1 : 0) - slow) * 0.02;
+      if (slow > 0.4 && pixelScale > 0.5) { pixelScale *= 0.8; slow = 0; frames = 60; applySize(); }
     }
 
-    function schedule() {
-      if (queued) return;
-      queued = true;
-      if (hasWorkerRaf) raf = root.requestAnimationFrame(frame);
-      else setTimeout(function () { frame(performance.now()); }, 1000 / 120);
-    }
+    function schedule() { if (!queued) { queued = true; if (root.requestAnimationFrame) root.requestAnimationFrame(frame); else setTimeout(function () { frame(performance.now()); }, 16); } }
 
-    /* ---- messages from the page ---- */
     this.handle = function (m) {
       switch (m.type) {
-        case 'size':
-          W = m.w; H = m.h; dpr = m.dpr || dpr; applySize(); if (reduced) { dirty = true; schedule(); } break;
-        case 'scroll':
-          scrollY = m.y; if (reduced) { dirty = true; schedule(); } break;
+        case 'size': W = m.w; H = m.h; dpr = m.dpr || dpr; applySize(); break;
         case 'layout':
-          marks = m.marks; edgeDocY = m.edge; if (reduced) { dirty = true; schedule(); } break;
-        case 'pointer':
-          pointer.x = m.x; pointer.y = m.y;
-          if (m.on !== undefined) pointer.on = m.on;
-          if (!pointer.on) { px = -1; }
-          if (reduced) { dirty = true; schedule(); }
+          stops = m.stops; edge = m.edge; photo = m.photo; scrollY = m.y;
+          stops.forEach(function (s) { if (s.shape === 'grid') gridCols = gridFor(s); });
+          if (m.stop !== undefined) { if (!stops[stop]) stop = m.stop; setStop(m.stop); }
+          choose();
+          if (mode === 'home' && stops[stop]) { var z = homeSize(stops[stop]); if (Math.abs(z[0] - hw) > 1 || Math.abs(z[1] - hh) > 1) { mode = 'place'; say({ type: 'place', stop: stop, w: z[0], h: z[1] }); } }      // the space changed size
           break;
-        case 'focus':
-          focus = m.i; if (reduced) { dirty = true; schedule(); } break;
-        case 'labels':
-          labels = m.items; break;
-        case 'reduced':
-          reduced = !!m.v; if (!reduced) schedule(); else { dirty = true; schedule(); } break;
+        case 'scroll': scrollY = m.y; if (!reduced) return; break;
+        case 'stop': scrollY = m.y; setStop(m.stop); choose(); break;
+        case 'placed': if (mode === 'place' && m.stop === stop) { sizeHome(m.w, m.h); homeStop = stop; mode = 'land'; both = 0; acked = false; } else if (mode === 'place') mode = 'fly'; break;
+        case 'shown': if (m.home === (mode === 'land')) acked = 1; break;
+        case 'hold': hold = m.shape; choose(); break;
+        case 'pointer': pointer.x = m.x; pointer.y = m.y; pointer.on = m.on; break;
+        case 'night': ink = m.v ? '222,227,246' : INK; accent = m.v ? '146,160,255' : COBALT; break;
+        case 'reduced': reduced = !!m.v; break;
         case 'start':
-          if (!started) {
-            started = true; startT = (performance.now() / 1000);
-            var g0 = scrollToU(scrollY); uS = g0[0]; uV = 0; drS = g0[1]; drV = 0;
-            if (reduced) startT -= 10;
-            schedule();
+          if (started) break;
+          started = true; lastY = scrollY; choose();
+          for (var i = 0; i < N; i++) {         // the dots come in from all around and find their places
+            var a = R() * TAU, r = 9 + R() * 16; X[i] = Math.cos(a) * r; Y[i] = Math.sin(a) * r; Z[i] = (R() - 0.5) * 18; target[i] = shape;
           }
-          break;
+          bornAt = t; break;
       }
+      if (started) schedule();
     };
-
-    this.stats = function () { return { quality: quality, pixelScale: pixelScale, hz: Math.round(1 / periodGuess), points: M, cpuMs: +cpuEMA.toFixed(2) }; };
-    // for testing: render time without raster, a rough guide to JS cost
-    this.debug = { get dtEMA() { return dtEMA; } };
-  }
+    }
 
   /* ---- worker entry ---- */
   if (typeof WorkerGlobalScope !== 'undefined' && root instanceof WorkerGlobalScope) {
@@ -1186,19 +933,9 @@
     root.onmessage = function (e) {
       var m = e.data;
       if (m.type === 'init') {
-        try {
-          scene = new Scene(m.canvas, m, function (o) { root.postMessage(o); });
-          root.postMessage({ type: 'ready', raf: typeof root.requestAnimationFrame === 'function' });
-        } catch (err) {
-          root.postMessage({ type: 'error', message: String(err && err.message || err) });
-        }
-      } else if (scene) {
-        if (m.type === 'labels') {
-          scene.handle({ type: 'labels', items: m.items });
-        } else scene.handle(m);
-      }
+        try { scene = new Scene(m.fly, m.home, m, function (o) { root.postMessage(o); }); root.postMessage({ type: 'ready' }); }
+        catch (err) { root.postMessage({ type: 'error', message: String(err && err.message || err) }); }
+      } else if (scene) scene.handle(m);
     };
-  } else {
-    root.FigureScene = Scene;
-  }
+  } else root.FigureScene = Scene;
 })(typeof self !== 'undefined' ? self : this);

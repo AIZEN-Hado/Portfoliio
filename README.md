@@ -4,16 +4,16 @@ AI engineer. LLM agents, retrieval, fine-tuning and the backends that carry them
 
 ## Live projects
 
-- [Fisherman](https://fisherman.fizzmoth.dev/)
-- [Everything](https://everything.fizzmoth.dev/)
 - [PolicyPilot AI (sign-in)](https://policypilot.fizzmoth.dev/)
-- [InterviewIQ](https://interviewiq-vm8j.onrender.com/)
-- [ClasslyAI](https://classlyai-1.onrender.com/)
+- [Fisherman](https://fisherman.fizzmoth.dev/)
 - [AthenaAero](https://athenaaero.fizzmoth.dev/)
+- [Everything](https://everything.fizzmoth.dev/)
 
 ## What the site is
 
-One long page with a single figure behind it. The figure is about 8,000 points drawn on a 2D canvas with its own perspective projection, so it reads as 3D without WebGL. Each project is drawn as a defined object, outlined by evenly spaced points and joined by hairlines: a policy document, a commit graph, chained blocks, chat bubbles, a graduation cap, phones in a mesh, headphones, a fish and hook, a form, a load balancer, and a radar plot. The four skills are a network, a database, a browser and a cloud. Scrolling is free and never snaps. The camera flies between the shapes as you scroll; a shape is whole only while the camera is parked on it, and between two sections the points stay loose and keep moving, drawing in toward the next outline as you arrive. Opening a project flies the camera in on its shape.
+One long page that scrolls freely, in this order: introduction, work, skills, about, contact. One figure runs through it: a single body of about 1,200 dots that reshapes itself into whatever is being read. It starts as six small drawings orbiting the portrait, lines them up beside the project index, then becomes each project in turn: a policy document, a fish and hook, radar range rings, phones in a mesh, a load balancer, a form. The four skill groups are a network, a database, a browser and a cloud; the about section is a dial; the end of the page is a paper plane.
+
+Nothing pins, snaps or holds the scroll.
 
 ## How it is built
 
@@ -25,31 +25,44 @@ Plain HTML, CSS and JavaScript. No framework, no bundler, no build step.
 | `css/site.css` | Tokens, fonts, nav, shared components |
 | `css/home.css` | Home page layout and type |
 | `css/docs.css` | Layout for the per-project docs in `docs/` |
-| `js/scene.js` | The figure: projection, camera, depth of field, batching |
-| `js/main.js` | Boot, scroll and pointer wiring, project scenes and rail, line-mask reveals, captions |
+| `js/scene.js` | The figure: shapes, matching, springs, drawing |
+| `js/ambience.js` | The background: what time, season and festival it is, and the sky |
+| `js/weather.js` | The background: snow, lights, fireworks and every object |
+| `js/main.js` | Measures the page, decides what is being read, case toggles, skills map |
 | `fonts/` | Bricolage Grotesque and Newsreader, self-hosted variable fonts |
 
-### Rendering notes
+### How the figure works
 
-- The scene runs in a Web Worker on an `OffscreenCanvas`, so scrolling and text never wait on the canvas. Browsers without it fall back to the same code on the main thread.
-- Motion is time-based and uses critically damped springs, so it looks the same at 60, 120 or 240 Hz. The refresh rate is measured at startup.
-- Points are sorted into depth buckets and drawn in batched paths. The canvas renders at no more than 1.5x pixel ratio and about 2.2 million pixels, since the figure is soft dots.
-- A governor only ever steps down: first resolution, then point count. On a 100 Hz or faster screen that can't keep up it renders every second refresh, so frames stay even instead of alternating long and short.
-- The camera and the text share one set of measurements. Each project is a pinned scene, and the camera is parked on its cluster for exactly the scroll range where the scene is held, then flies to the next one while the old title leaves and the new one rises. `main.js` writes three variables on each scene (`--e` entering, `--h` held, `--x` leaving) and sends the same ranges to the figure as camera marks, so the two cannot drift apart.
-- Between sections, each shape's looseness follows how far the camera is from its station (zero when parked, highest half-way), and the points keep surging and swirling about their outlines on a clock, so a stop mid-way still shows motion. Scene text swaps on a clock too (pinned scenes overlap and swap in place), so any resting place shows exactly one readable scene and the page is never moved for you.
-- The skills section is a two-way map. Each skill button carries `data-used` (project numbers, in page order) and shows how many projects it shipped in; a project's stack line is read from its case text. Hover or focus previews, click or tap keeps a selection, Escape clears it. Edit `data-used` in `index.html` when a project's stack changes.
-- The scroll should feel tied to the page, not elastic: the camera springs are stiff (about 0.2 s to catch up with the scroll position), points are never stretched into streaks while the camera moves, scene text swaps in about half a second, and `overscroll-behavior-y: none` removes the browser's rubber-band at the page ends.
-- Scatter reads the scroll speed from a smoothed copy of the scroll position, not from raw scroll steps, so it does not pulse. The scroll handler writes `--h` on the small rule element rather than the whole scene, and the page height is cached instead of read every frame.
-- Scatter is driven by scroll speed. Every point has a direction and distance to fly to; a spring rises quickly with scroll speed and settles more slowly, so a shape the camera is parked on is exact. Shapes also turn about their own vertical axis to face the camera, so none is seen edge-on.
-- Shapes are authored in `js/scene.js` (`SHAPES`) with a small drawing kit: outlines are sampled at an even spacing and carry edges, interior dots are loose. Outline points are never thinned by the governor.
-- While parked the camera keeps moving a little (a slow orbit and a small push-in) so a held scene is never dead still. Opening a case moves the camera in closer on that cluster.
-- Hover focus on skill groups waits until scrolling stops, so the camera isn't sent to a different cluster mid-scroll.
-- With reduced motion on, the scene draws on demand, does not scatter, scenes are not pinned, titles do not move.
-- The canvas can only run as fast as the display refreshes. On a 120 Hz screen it targets 120 fps.
+- **Stops.** Each `[data-stop="shape"]` in `index.html` names the shape the figure takes while that part of the page is read. The `.slot` inside it is empty space in the layout; the figure measures it and scales itself to fit, so it adapts to any screen. On wide screens the slot is `position: sticky` inside its own section, so the drawing stays level with the text. On phones it sits above the text.
+- **Reshaping.** Every dot has a place in every shape. Dots move in runs of six, each matched to the nearest run of the next shape, so lines bend into lines. Each dot is on a critically damped spring, so changing direction half-way just redirects it, and the figure always ends as a whole shape wherever scrolling stops.
+- **Position.** While a section is read, the drawing's canvas sits inside that section's own space, so the browser scrolls the two together and they cannot drift apart. A second, screen-wide canvas is used only for the flight to the next section; the two show the same picture while they change over, so nothing blinks.
+- **Pointing.** Hovering or focusing a project in the index, a skill group, or a project under the skills shows its drawing straight away. Scrolling lets go. The dots nearest the cursor light up.
+- **Colour.** Cobalt marks what each project is about (the clause, the hook, the fused track, the payment). Dots turn paper-coloured over the portrait and the blue contact section.
+- **Speed.** Both painters (`js/scene.js` and `js/weather.js`) run in Web Workers on `OffscreenCanvas`, so scrolling never waits for them. Browsers without that run the same code on the page. Nothing is drawn while it is off screen. A phone's address bar sliding in and out does not count as a resize.
+- **Reduced motion.** With reduced motion on, shapes swap without animation and nothing moves by itself.
+
+### The background
+
+`js/ambience.js` works out the visitor's moment and `js/weather.js` draws it. Only the background changes.
+
+- **Time of day.** The sky moves through morning, afternoon, evening and night by the visitor's clock, with sunrise and sunset shifted by season. Night has stars and the moon in its real phase.
+- **Night.** From 19:30 to 05:12 the whole site goes dark, docs included: `:root[data-night]` in `css/site.css` swaps the colours, and the drawings swap theirs with it. A few lines in each page's `<head>` decide it before the first paint, so a page never flashes white. If you change the hours, change them there and in `partOf` in `js/ambience.js`.
+- **Season.** Winter has falling snow, a snowman and pines, and northern lights after dark. Spring has blossom, tulips and butterflies; summer sunflowers and fireflies; fall maples and leaves. The half of the world comes from the browser's time zone, so nobody is asked for a location.
+- **Festivals.** Each has its own objects on the ground, at the foot of the introduction and along the top of the blue section, and its own sky: fairy lights, fireworks, kites, Santa's sleigh. `FESTIVALS` in `js/ambience.js` holds the days and the sky; `SCENES` in `js/weather.js`, under the same id, holds the objects. To drop a festival, delete its line.
+- **Dates.** Festivals set by the moon have a date a year in `MOON`, filled in up to 2031; a missing year simply shows the season. Eid can move a day with the sighting of the moon, so its window is a day wider on both sides.
+- **Clouds.** Outlined clouds drift behind the introduction all year, with tumbling petals in spring.
+- **Reduced motion.** With reduced motion on, the background is a still picture.
+- **Trying it out.** Add `?festival=diwali&time=night` or `?season=fall&time=evening` to the address.
+
+### Adding or removing a project
+
+1. Add or remove its `<li class="proj" data-stop="...">` in `index.html`, its row in `#index`, and its button in `#skrail`.
+2. Draw its shape in `SHAPES` in `js/scene.js` and list it in `PROJECTS`. The orbit and the index grid are laid out for six, so change `TAU / 6` and `6 / gridCols` if the count changes.
+3. Update `data-used` on the skill buttons. The numbers are project positions on the page, starting at 0.
 
 ## The portrait
 
-The introduction shows a plain photograph, `assets/portrait.webp` (4:5, head and shoulders), which stays in view beside the text on wide screens. To change it, replace the file with another 4:5 image (about 1000 x 1250).
+`assets/portrait.webp` is a plain 4:5 photograph, head and shoulders. To change it, replace the file with another 4:5 image (about 1000 x 1250).
 
 ## Run it locally
 
@@ -61,4 +74,4 @@ Then open `http://localhost:8000`.
 
 ## Docs
 
-Longer write-ups for each project live in `docs/`.
+Longer write-ups live in `docs/`.
