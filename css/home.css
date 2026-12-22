@@ -6,9 +6,12 @@
    (js/scene.js) fits itself to. On wide screens the slot is sticky within its
    own section, so the drawing stays level with the text while it is read.
 
-   Stacking, bottom to top:  the sky and the northern lights (-1)  <  the introduction's clouds and ground, contact background (0)
-   <  the season and festival canvas (1)  <  the portrait (1)
+   Stacking, bottom to top:  the sky and the northern lights (-1)  <  the introduction's clouds, contact background (0)
+   <  the season and festival canvas (1), so snow falls behind the portrait  <  the portrait, then the ground in front of it (1)
    <  the figure canvas (2)  <  all text (3)
+
+   One grid: every section is two equal columns with the same gap (--gap), so both edges of both columns are the same
+   from the introduction to the contact section. --lead is the space above every section heading.
    ========================================================================== */
 
 /* The sky, coloured by js/ambience.js; without it, plain paper. */
@@ -19,9 +22,9 @@
 .ambience { position: fixed; left: 0; top: 0; z-index: 1; width: 100vw; height: 100vh; height: 100lvh; pointer-events: none; }
 
 /* Strips of ground, where the season and the festivals stand. They are part of the page and scroll with it. */
-.ground { position: absolute; left: calc(50% - 50vw); bottom: 0; z-index: 0; width: 100vw; max-width: none; height: var(--ground); pointer-events: none; }
+.ground { position: absolute; left: calc(50% - 50vw); bottom: 0; z-index: 1; width: 100vw; max-width: none; height: var(--ground); pointer-events: none; }
 .ground--ledge { bottom: calc(100% - 40px); z-index: 1; }        /* lies over the top edge of the blue section */
-:root { --ground: 15.5rem; }
+:root { --ground: 15.5rem; --gap: clamp(2rem, 6vw, 7rem); --lead: clamp(7.25rem, 15vh, 9.5rem); --foot: clamp(4rem, 12vh, 7rem); }
 
 /* The drawing, inside the space it was drawn for (js/scene.js) */
 .home { position: absolute; left: 50%; top: 50%; z-index: 2; max-width: none; transform: translate(-50%, -50%); visibility: hidden; pointer-events: none; }
@@ -55,8 +58,8 @@
 .hero {
   max-width: 100rem; margin-inline: auto;
   min-height: 100vh; min-height: 100svh;
-  padding: calc(var(--nav-h) + 1.5rem) var(--gutter) calc(var(--ground) - 3.6rem);
-  display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: center; column-gap: 2rem;
+  padding: calc(var(--nav-h) + 2.6rem) var(--gutter) calc(var(--ground) - 4.6rem);
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; column-gap: var(--gap);
 }
 .hero__text { position: relative; z-index: 3; }
 /* live background: drifting outlined clouds and falling petals, behind everything in the introduction */
@@ -65,11 +68,11 @@
 body, main { overflow-x: clip; }
 .hero__name {
   font-family: var(--sans); font-weight: 660; font-variation-settings: "wdth" 84;
-  font-size: clamp(3.6rem, min(11.4vw, 21vh), 12.5rem);
+  font-size: clamp(3.6rem, min(10.3vw, 18.5vh), 10.3rem);       /* as wide as its column */
   line-height: 0.84; letter-spacing: -0.04em;
   margin-left: -0.04em;
 }
-.hero__name .line { display: block; overflow: hidden; padding: 0.02em 0 0.16em 0.04em; margin-bottom: -0.16em; }
+.hero__name .line { display: block; clip-path: inset(0 -20vw 0 -1em); padding: 0.02em 0 0.16em 0.04em; margin-bottom: -0.16em; }
 .hero__name .line > span { display: inline-block; white-space: nowrap; }
 .js .hero__name .line > span { animation: rise 1.2s var(--ease) both; }
 .js .hero__name .line:nth-child(2) > span { animation-delay: 0.09s; }
@@ -79,19 +82,23 @@ body, main { overflow-x: clip; }
   font-family: var(--sans); font-weight: 600; font-stretch: 80%;
   font-size: clamp(1.7rem, 2.7vw, 2.7rem); line-height: 1.08; letter-spacing: -0.015em; text-wrap: balance;
 }
-.hero__p { margin-top: 1.1rem; max-width: min(34rem, 90%); }
+.hero__p { margin-top: 1.1rem; max-width: min(34rem, 92%); text-wrap: pretty; }
 .hero__actions { display: flex; align-items: center; gap: 1.8rem; margin-top: 1.7rem; }
 
-/* the portrait sits under the canvas, so the six projects can pass in front of it */
+/* The portrait has no frame: it is a cut-out, made of grains by js/portrait.js, and it stands behind the ground.
+   The canvas is larger than the picture, so the grains have somewhere to come from. */
 .portrait {
-  position: relative; z-index: 1; justify-self: center;
-  width: min(24vw, 23rem, 50vh); margin: 0; aspect-ratio: 4 / 5; background: #101326;
+  position: relative; z-index: 1; justify-self: center; align-self: end;
+  width: min(100%, 46rem, calc((max(100vh, 48rem) - var(--nav-h) - 2.4rem) * 0.8)); aspect-ratio: 4 / 5; margin: 0 0 calc(3.9rem - var(--ground));
 }
-.portrait img { width: 100%; height: 100%; object-fit: cover; }
+.portrait img { position: relative; width: 100%; height: 100%; }
+.js .portrait img { opacity: 0; }
+.portrait.is-plain img { opacity: 1; transition: opacity 0.8s ease; }
+.grains { position: absolute; left: -46%; top: -14%; width: 192%; height: 118%; max-width: none; pointer-events: none; }
 /* ---------- Work: the head doubles as an index ---------- */
 .work__head {
-  display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: clamp(2rem, 6vw, 7rem);
-  padding-block: clamp(5rem, 14vh, 9rem) clamp(4rem, 12vh, 8rem);
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gap);
+  padding-block: var(--lead) var(--foot);
 }
 .work__text { position: relative; z-index: 3; }
 .work__lede { margin-top: 1.5rem; max-width: 33rem; font-size: 1.25rem; line-height: 1.5; color: var(--ink-2); }
@@ -113,7 +120,7 @@ body, main { overflow-x: clip; }
 /* ---------- Projects: free space on one side, text on the other, swapping as you go down ---------- */
 .projects { list-style: none; }
 .proj { scroll-margin-top: 0; }
-.proj__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(2rem, 6vw, 7rem); padding-block: clamp(4rem, 11vh, 7.5rem); }
+.proj__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gap); padding-block: clamp(4rem, 11vh, 7.5rem); }
 .proj__fig { order: 2; }
 .proj:nth-child(even) .proj__fig { order: 0; }
 .proj__text { order: 1; position: relative; z-index: 3; }
@@ -156,7 +163,7 @@ body, main { overflow-x: clip; }
 .proj__clip .case__stack { margin-top: 1.5rem; padding-bottom: 0.4rem; font-family: var(--sans); font-size: 0.97rem; line-height: 1.5; color: var(--ink-2); }
 
 /* ---------- Skills ---------- */
-.skills__grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: clamp(2rem, 6vw, 7rem); padding-block: clamp(5rem, 15vh, 10rem) clamp(4rem, 12vh, 8rem); }
+.skills__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gap); padding-block: var(--lead) var(--foot); }
 .skills__text { position: relative; z-index: 3; }
 .skillmap { margin-top: clamp(2rem, 6vh, 4rem); }
 .skillset { display: grid; grid-template-columns: 12.5rem minmax(0, 1fr); column-gap: 1.5rem; padding-block: 1.6rem 2.4rem; border-top: 1px solid var(--rule); transition: border-color 0.3s ease; }
@@ -188,7 +195,7 @@ body, main { overflow-x: clip; }
 .skp:hover { color: var(--cobalt); }
 
 /* ---------- About ---------- */
-.about__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(2rem, 6vw, 7rem); padding-block: clamp(4rem, 12vh, 8rem) calc(var(--ground) + 1rem); }
+.about__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--gap); padding-block: var(--lead) calc(var(--ground) + 1rem); }
 .about__text { position: relative; z-index: 3; }
 .about__text > p { max-width: 36rem; margin-top: 1.2rem; font-size: 1.22rem; }
 .about__text .h2 + p { margin-top: 2rem; }
@@ -203,7 +210,7 @@ body, main { overflow-x: clip; }
 .contact ::selection { background: var(--on-blue); color: var(--blue); }
 .contact__grid {
   flex: 1; width: 100%;
-  display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-rows: 1fr auto; column-gap: clamp(2rem, 5vw, 6rem); row-gap: clamp(2.5rem, 7vh, 5rem);
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: 1fr auto; column-gap: var(--gap); row-gap: clamp(2.5rem, 7vh, 5rem);
   padding-top: calc(var(--nav-h) + clamp(3rem, 9vh, 6rem));
 }
 .contact__text, .contact__ways, .foot { position: relative; z-index: 3; }
@@ -243,7 +250,7 @@ body, main { overflow-x: clip; }
   @supports (height: 100svh) {
     .proj__fig .slot, .work__fig .slot, .skills__fig .slot, .about__fig .slot { --slot: min(74svh, 44rem); top: calc((100svh - var(--slot) + var(--nav-h) * 0.7) / 2); }
   }
-  .proj__text { padding-top: clamp(0rem, 5vh, 3.5rem); }
+  .proj__text { padding-top: clamp(0rem, 8.5vh, 5.5rem); }
   .contact__fig .slot { height: 100%; min-height: 20rem; }
 }
 
@@ -259,7 +266,8 @@ body, main { overflow-x: clip; }
   .hero { grid-template-columns: minmax(0, 1fr); align-content: start; row-gap: 4.5rem; min-height: 0; padding-top: calc(var(--nav-h) + 2.2rem); padding-bottom: calc(var(--ground) + 1.5rem); }
   .hero__name { font-size: clamp(3.4rem, 19.5vw, 9rem); }
   .hero__lead { margin-top: 1.7rem; font-size: clamp(1.6rem, 6.6vw, 2.6rem); }
-  .portrait { width: min(56vw, 22rem); }
+  .portrait { width: min(88vw, 27rem); margin-bottom: calc(1.2rem - var(--ground)); }
+  .grains { left: -14%; width: 128%; }
 
   .work__head, .proj__grid, .skills__grid, .about__grid { grid-template-columns: minmax(0, 1fr); }
   .work__head { padding-block: 3.5rem 3rem; }

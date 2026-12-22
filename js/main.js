@@ -90,11 +90,10 @@
     tops = sections.map(function (s) { return [box(s).y, s.getAttribute('data-nav')]; });
     edge = box(contact).y;
     pageH = Math.max(1, root.scrollHeight - VH);
-    var ph = box(portrait);
     current = pick();
     var slots = [];      // the same without the page's elements, which a worker cannot be given
     var plain = stops.map(function (s) { var o = {}; for (var k in s) if (k !== 'host' && k !== 'slot') o[k] = s[k]; if (slots.indexOf(s.slot) < 0) slots.push(s.slot); o.slot = slots.indexOf(s.slot); return o; });
-    send({ type: 'layout', y: sy, stops: plain, stop: current, edge: edge, photo: ph });
+    send({ type: 'layout', y: sy, stops: plain, stop: current, edge: edge });
     paint();
   }
 

@@ -13,7 +13,9 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="preload" href="fonts/bricolage-grotesque-latin-wdth.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/newsreader-latin-opsz.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 fill=%27%23E9EBF0%27/%3E%3Cg fill=%27%232C3EF5%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%274%27/%3E%3Ccircle cx=%277%27 cy=%279%27 r=%272%27/%3E%3Ccircle cx=%2725%27 cy=%2712%27 r=%272.4%27/%3E%3Ccircle cx=%2721%27 cy=%2726%27 r=%272%27/%3E%3Ccircle cx=%279%27 cy=%2724%27 r=%271.8%27/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="icon" type="image/png" sizes="96x96" href="assets/icon-96.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+  <link rel="apple-touch-icon" href="assets/icon-180.png">
   <link rel="stylesheet" href="css/site.css">
   <link rel="stylesheet" href="css/home.css">
   <script>
@@ -49,7 +51,6 @@
     <!-- ========================== INTRODUCTION ========================== -->
     <section class="hero" id="top" data-stop="orbit">
       <canvas class="hero__bg" id="herobg" data-pane="clouds" aria-hidden="true"></canvas>
-      <canvas class="ground" id="ground1" data-pane="g1" aria-hidden="true"></canvas>
       <div class="hero__text">
         <h1 class="hero__name" aria-label="Yashsingh Chauhan"><span class="line"><span>Yashsingh</span></span><span class="line"><span>Chauhan</span></span></h1>
         <p class="hero__lead">I build AI systems, then measure whether they work.</p>
@@ -60,8 +61,11 @@
         </p>
       </div>
       <figure class="portrait" id="portrait">
-        <img src="assets/portrait.webp" width="1000" height="1250" alt="Portrait of Yashsingh Chauhan, smiling, in a dark collared shirt" decoding="async">
+        <img src="assets/portrait.webp" width="1000" height="1250" alt="Portrait of Yashsingh Chauhan, smiling, in a dark collared shirt" decoding="async" fetchpriority="high">
+        <canvas class="grains" aria-hidden="true"></canvas>
       </figure>
+      <!-- after the portrait, so he stands behind the snow, the grass or the sand -->
+      <canvas class="ground" id="ground1" data-pane="g1" aria-hidden="true"></canvas>
     </section>
 
     <!-- ========================== WORK ========================== -->
@@ -406,5 +410,6 @@
 
   <script src="js/ambience.js" defer></script>
   <script src="js/main.js" defer></script>
+  <script src="js/portrait.js" defer></script>
 </body>
 </html>

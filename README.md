@@ -11,7 +11,7 @@ AI engineer. LLM agents, retrieval, fine-tuning and the backends that carry them
 
 ## What the site is
 
-One long page that scrolls freely, in this order: introduction, work, skills, about, contact. One figure runs through it: a single body of about 1,200 dots that reshapes itself into whatever is being read. It starts as six small drawings orbiting the portrait, lines them up beside the project index, then becomes each project in turn: a policy document, a fish and hook, radar range rings, phones in a mesh, a load balancer, a form. The four skill groups are a network, a database, a browser and a cloud; the about section is a dial; the end of the page is a paper plane.
+One long page that scrolls freely, in this order: introduction, work, skills, about, contact. One figure runs through it: a single body of about 1,200 dots that reshapes itself into whatever is being read. It starts as loose dust around the portrait and gathers into six small drawings, one for each project. The four skill groups are a network, a database, a browser and a cloud; the about section is a dial; the end of the page is a paper plane.
 
 Nothing pins, snaps or holds the scroll.
 
@@ -28,6 +28,7 @@ Plain HTML, CSS and JavaScript. No framework, no bundler, no build step.
 | `js/scene.js` | The figure: shapes, matching, springs, drawing |
 | `js/ambience.js` | The background: what time, season and festival it is, and the sky |
 | `js/weather.js` | The background: snow, lights, fireworks and every object |
+| `js/portrait.js` | The portrait, made of grains |
 | `js/main.js` | Measures the page, decides what is being read, case toggles, skills map |
 | `fonts/` | Bricolage Grotesque and Newsreader, self-hosted variable fonts |
 
@@ -37,7 +38,7 @@ Plain HTML, CSS and JavaScript. No framework, no bundler, no build step.
 - **Reshaping.** Every dot has a place in every shape. Dots move in runs of six, each matched to the nearest run of the next shape, so lines bend into lines. Each dot is on a critically damped spring, so changing direction half-way just redirects it, and the figure always ends as a whole shape wherever scrolling stops.
 - **Position.** While a section is read, the drawing's canvas sits inside that section's own space, so the browser scrolls the two together and they cannot drift apart. A second, screen-wide canvas is used only for the flight to the next section; the two show the same picture while they change over, so nothing blinks.
 - **Pointing.** Hovering or focusing a project in the index, a skill group, or a project under the skills shows its drawing straight away. Scrolling lets go. The dots nearest the cursor light up.
-- **Colour.** Cobalt marks what each project is about (the clause, the hook, the fused track, the payment). Dots turn paper-coloured over the portrait and the blue contact section.
+- **Colour.** Cobalt marks what each project is about (the clause, the hook, the fused track, the payment). Dots turn paper-coloured over the blue contact section.
 - **Speed.** Both painters (`js/scene.js` and `js/weather.js`) run in Web Workers on `OffscreenCanvas`, so scrolling never waits for them. Browsers without that run the same code on the page. Nothing is drawn while it is off screen. A phone's address bar sliding in and out does not count as a resize.
 - **Reduced motion.** With reduced motion on, shapes swap without animation and nothing moves by itself.
 
@@ -57,12 +58,18 @@ Plain HTML, CSS and JavaScript. No framework, no bundler, no build step.
 ### Adding or removing a project
 
 1. Add or remove its `<li class="proj" data-stop="...">` in `index.html`, its row in `#index`, and its button in `#skrail`.
-2. Draw its shape in `SHAPES` in `js/scene.js` and list it in `PROJECTS`. The orbit and the index grid are laid out for six, so change `TAU / 6` and `6 / gridCols` if the count changes.
+2. Draw its shape in `SHAPES` in `js/scene.js` and list it in `PROJECTS`. The index grid is laid out for six, so change `6 / gridCols` if the count changes.
 3. Update `data-used` on the skill buttons. The numbers are project positions on the page, starting at 0.
 
 ## The portrait
 
-`assets/portrait.webp` is a plain 4:5 photograph, head and shoulders. To change it, replace the file with another 4:5 image (about 1000 x 1250).
+`js/portrait.js` draws the photo out of grains: up to 2.4 million places are tried and the ones that fall on him are drawn, each in the photo's own colour. They spiral in when the page opens (on a phone, once most of the picture is on the screen), then the result is kept as one picture, with a little dust drifting off the shoulders. It runs in a worker on WebGL 2; without that, the photo is simply shown.
+
+`assets/portrait.webp` is a cut-out, 1000 x 1250. Its transparency says how thickly the grains lie: solid on the face, thinning out over the shoulders and toward the bottom, where he meets the ground. To change the photo, replace the file with another cut-out made the same way, and update `OUTLINE` in `js/scene.js`, which keeps the loose dots off his face. `assets/icon-*.png` are the browser-tab and home-screen icons, cut from the same photo, and `assets/og.png` is the picture shown when the link is shared.
+
+## The grid
+
+Every section is two equal columns with the same gap, so both edges of both columns line up from top to bottom. `--gap`, `--lead` (space above a heading) and `--foot` in `css/home.css` set the spacing for all of them.
 
 ## Run it locally
 
