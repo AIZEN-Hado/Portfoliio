@@ -47,6 +47,8 @@ h1{font-weight:600;font-size:min(10.95vw,212px);line-height:.84;letter-spacing:-
 .tx,.facts,.desc,#also{position:relative;z-index:0}.tx::before,.facts::before,.desc::before,.rows::before,#also h2::before{content:'';position:absolute;inset:-8px -16px;background:#000000b8;filter:blur(32px);z-index:-1;pointer-events:none}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 @media(max-height:520px) and (orientation:landscape){h1{font-size:10.95vw;white-space:nowrap}#top{min-height:0}#top .obj{inset:0 0 30svh}.under{display:flex}.under .go{margin-top:0}.pj .obj,#about .obj{height:88svh}}
+@media(max-width:900px){.tx::before,.facts::before,.desc::before,.rows::before,#also h2::before{inset:-34px -20px;filter:none;background:linear-gradient(#0000,#0000005c 22px,#000000b8 52px,#000000b8 calc(100% - 52px),#0000005c calc(100% - 22px),#0000)}.desc::before,.rows::before{inset:-34px -20px -130px;background:linear-gradient(#0000,#0000005c 22px,#000000b8 52px,#000000b8 calc(100% - 135px),#00000094 calc(100% - 105px),#0000005e calc(100% - 70px),#00000026 calc(100% - 32px),#0000)}}
+.pic img,.pic video{position:relative;z-index:1}
 html.drive,html.drive body{scroll-behavior:auto;touch-action:pinch-zoom;overscroll-behavior:none}
 </style>
 </head>
