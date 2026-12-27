@@ -77,7 +77,7 @@ function galaxy(){return()=>{const k=R();if(k<.16){const r=Math.abs(G())*.20,a=R
 /* ---------- shaders ---------- */
 const VS=`#version 300 es
 precision highp float;layout(location=0)in vec4 p0;layout(location=1)in vec4 c0;layout(location=2)in vec4 p1;layout(location=3)in vec4 c1;layout(location=4)in vec4 rn;
-uniform vec2 R,Pt;uniform vec3 A0,A1;uniform ivec2 S;uniform float P,T,I,D,Pf,Px,V;uniform vec2 Lk,Ex;uniform float Bd,Sg,Rd,Gl;out vec3 col;
+uniform vec2 R,Pt;uniform vec3 A0,A1;uniform ivec2 S;uniform float P,T,I,D,Pf,Px,V;uniform vec2 Lk,Ex;uniform float Bd,Sg,Rd,Gl,Fl;uniform vec3 Lg;out vec3 col;
 mat3 ry(float a){float c=cos(a),s=sin(a);return mat3(c,0,-s,0,1,0,s,0,c);}mat3 rx(float a){float c=cos(a),s=sin(a);return mat3(1,0,0,0,c,s,0,-s,c);}mat3 rz(float a){float c=cos(a),s=sin(a);return mat3(c,s,0,-s,c,0,0,0,1);}
 vec3 pose(int k,vec3 p,float g,inout float b,bool second){vec2 L=Lk;
  if(g>254.){float a=T*.12*(.4+rn.x)+rn.y*6.3;return ry(a)*p;}
@@ -104,10 +104,13 @@ void main(){float b0=p0.w,b1=p1.w;vec3 a=pose(S.x,p0.xyz*2.5,floor(c0.w*255.+.5)
  vec2 pn=a.xy*1.30+(rn.xy-.5)*.34;float pt=.5+.27*sin(pn.x*2.3+pn.y*1.1+.8)+.23*sin(pn.y*3.1-pn.x*1.9+2.4);
  float od=clamp(.60*pt+.40*rn.w,0.,1.),e=clamp(P*(1.+Sg)-od*Sg,0.,1.),es=e*e*e*(e*(e*6.-15.)+10.),wm=sin(3.14159*e);wm*=wm;
  float ka=1./(1.-a.z*.26),kb=1./(1.-z.z*.26);vec2 h=rn.xy*2.-1.,q0=A0.xy+vec2(a.x,-a.y)*A0.z*ka,q1=A1.xy+vec2(z.x,-z.y)*A1.z*kb;
- vec2 f=pn*.85+vec2(e*1.5+T*.045,T*.035-e*1.2);f+=.75*sin(f.yx*1.6+vec2(T*.10,1.7));f+=.42*sin(f.yx*2.7+vec2(2.3,T*.08));f+=.20*sin(f.yx*5.1+vec2(.6,4.1));
+ vec2 f=pn*.85+vec2(e*1.5+T*.045+Fl*.35,T*.035-e*1.2-Fl*.6);f+=.75*sin(f.yx*1.6+vec2(T*.10,1.7));f+=.42*sin(f.yx*2.7+vec2(2.3,T*.08));f+=.20*sin(f.yx*5.1+vec2(.6,4.1));
  vec2 drift=vec2(sin(f.x*1.7+f.y*.6),cos(f.y*1.4-f.x*.8)*.85),own=vec2(sin(T*.28+rn.x*39.+e*2.6),cos(T*.24+rn.y*37.+e*2.1));
  float sp=pow(rn.z,7.);vec2 q=mix(q0,q1,es)+wm*Rd*(drift*vec2(1.55,1.35)+h*(.10+2.1*sp)+own*(.12+.5*sp));float dz=sin(f.x*2.1+f.y),em=wm*smoothstep(.955,.975,rn.y);
  float zz=mix(mix(a.z,z.z,e),dz*.5,wm),b=mix(b0*Ex.x,b1*Ex.y,e);col=mix(c0.rgb,c1.rgb,smoothstep(.25,.75,e));
+ // the scroll: heavy points keep up with the page, light ones trail behind it and weave
+ float hv=fract(rn.w*7.31+rn.x*3.7),tr=mix(mix(Lg.x,Lg.y,smoothstep(0.,.55,hv)),Lg.z,smoothstep(.55,1.,hv))*mix(.10+.55*hv*hv*hv,1.,wm);
+ q.y+=tr;q.x+=tr*(.50*sin(f.y*1.9+f.x*.7+abs(tr)/R.y*7.+rn.y*1.3)+.16*h.x)*(.72+.28*wm);b*=1.+min(.7,abs(tr)/R.y*2.6);
  // arrival
  float ii=clamp(I*1.5-rn.z*.5,0.,1.);ii=1.-pow(1.-ii,4.);if(S.x!=8){vec2 far=R*.5+(h+vec2(sin(rn.w*40.),cos(rn.w*31.))*.5)*R*1.1;q=mix(far,q,ii);b*=mix(.35,1.,ii);}
  // your finger
@@ -121,7 +124,7 @@ const BF=QH+'void main(){vec3 c=vec3(0);float w=0.;for(int i=-6;i<7;i++){float k
 const OF=QH+'float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}void main(){float in_=K.w*(1.-smoothstep(K.z*.90,K.z*1.0,length(gl_FragCoord.xy-K.xy)));vec3 c=texture(A,v).rgb+(texture(B,v).rgb*.42+texture(C,v).rgb*.42)*(1.-.93*in_);c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);c=pow(clamp(c,0.,1.),vec3(.4545));c+=(h(gl_FragCoord.xy)-.5)*.011;O=vec4(c,1);}';
 
 const EX={sun:.60,face:.36,drone:.62,fish:.60,layers:.62,pages:.85,form:.72,coin:.66,galaxy:.62};
-let want=N,shown=-1,bead=.8;
+let want=N,shown=-1,bead=.8;const lag=[0,0,0];
 let W,H,dpr,q=1,cnt=N,fb={},pr={},shapes={},anchors=[],y=scrollY,t=0,intro=0,last=0,sum=0,fr=0,on=!!gl,ready=false;
 const ptr={x:-999,y:-999,f:0,to:0,lx:0,ly:0,tx:0,ty:0};
 function prog(a,b){const p=gl.createProgram();for(const[k,s]of[[gl.VERTEX_SHADER,a],[gl.FRAGMENT_SHADER,b]]){const o=gl.createShader(k);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));gl.attachShader(p,o)}gl.linkProgram(p);const u={};for(let i=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i--;){const n=gl.getActiveUniform(p,i).name;u[n]=gl.getUniformLocation(p,n)}return{p,u}}
@@ -135,11 +138,13 @@ let vao,rb,cur=[null,null];function attach(a,b){if(cur[0]===a&&cur[1]===b)return
 function draw(dt){t+=dt;intro=Math.min(1,intro+dt/3.1);y=scrollY;
  const ks=1-Math.exp(-dt*5);ptr.lx+=(ptr.tx-ptr.lx)*ks;ptr.ly+=(ptr.ty-ptr.ly)*ks;ptr.f+=(ptr.to-ptr.f)*(1-Math.exp(-dt*(ptr.to>ptr.f?9:2.2)));
  const go=phone?.17:.33,ar=phone?.44:.60,last=anchors.length-1;let goal=0;for(let i=0;i<last;i++){const a=(anchors[i].y-y)/H,b=(anchors[i+1].y-y)/H,g=i?go:anchors[0].y/H-.05,v=(g-a)/Math.max(.35,b-a+g-ar);goal=i+cl(v);if(v<1)break}
- if(shown<0||dt===0)shown=goal;{const d=goal-shown,far=Math.max(1,Math.abs(d)*1.15),top=.36*far;shown+=cl(d*(1-Math.exp(-dt*2.6)),-top*dt,top*dt);if(Math.abs(goal-shown)<.0004)shown=goal}
+ if(shown<0||dt===0){shown=goal;lag.fill(y)}{const d=goal-shown;shown+=cl(d*(1-Math.exp(-dt*11)),-5*dt,5*dt);if(Math.abs(goal-shown)<.0004)shown=goal}
+ /* three followers of the scroll position, each slower than the last. How far they are behind is how far the light trails */
+ [16,6.5,2.9].forEach((k,j)=>{lag[j]+=(y-lag[j])*(1-Math.exp(-dt*k));if(Math.abs(y-lag[j])<.05)lag[j]=y});const tl=(j,m)=>Math.tanh((y-lag[j])/(H*m))*H*m;
  const i=Math.min(last-1,Math.floor(shown)),p=shown-i,a=anchors[i],b=anchors[i+1];
  {const c=anchors[0],T0=ptr.f>.3&&y<H?Math.atan2(-(ptr.y-(c.y-y)),ptr.x-c.x):.80+.30*Math.sin(t*.09);let d=(T0-bead+Math.PI)%TAU;if(d<0)d+=TAU;bead+=(d-Math.PI)*(1-Math.exp(-dt*1.5))}
  attach(shapes[a.k],shapes[b.k]);let u=use(pr.pt,fb.s);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
- gl.uniform2f(u.R,W,H);gl.uniform2f(u.Pt,ptr.x,ptr.y);gl.uniform1f(u.Pf,ptr.f);gl.uniform1f(u.Px,phone?56:92);gl.uniform2f(u.Lk,ptr.lx,ptr.ly);gl.uniform3f(u.A0,a.x,a.y-y,a.s);gl.uniform3f(u.A1,b.x,b.y-y,b.s);gl.uniform2i(u.S,a.id,b.id);gl.uniform1f(u.Bd,bead);gl.uniform1f(u.Sg,.95);gl.uniform1f(u.Rd,phone?W*.27:Math.min(W*.15,H*.25));gl.uniform1f(u.Gl,phone?1.05:1.25);gl.uniform1f(u.P,p);gl.uniform2f(u.Ex,EX[a.k]*(i?1:1),EX[b.k]);gl.uniform1f(u.T,t);gl.uniform1f(u.I,intro);gl.uniform1f(u.D,dpr);gl.uniform1f(u.V,(phone?1.0:.95)*Math.sqrt(N/cnt)*(hf?1:.8));
+ gl.uniform2f(u.R,W,H);gl.uniform2f(u.Pt,ptr.x,ptr.y);gl.uniform1f(u.Pf,ptr.f);gl.uniform1f(u.Px,phone?56:92);gl.uniform2f(u.Lk,ptr.lx,ptr.ly);gl.uniform3f(u.A0,a.x,a.y-y,a.s);gl.uniform3f(u.A1,b.x,b.y-y,b.s);gl.uniform2i(u.S,a.id,b.id);gl.uniform1f(u.Bd,bead);gl.uniform1f(u.Sg,.95);gl.uniform3f(u.Lg,tl(0,.10),tl(1,.22),tl(2,.42));gl.uniform1f(u.Fl,lag[0]/H);gl.uniform1f(u.Rd,phone?W*.27:Math.min(W*.15,H*.25));gl.uniform1f(u.Gl,phone?1.05:1.25);gl.uniform1f(u.P,p);gl.uniform2f(u.Ex,EX[a.k]*(i?1:1),EX[b.k]);gl.uniform1f(u.T,t);gl.uniform1f(u.I,intro);gl.uniform1f(u.D,dpr);gl.uniform1f(u.V,(phone?1.0:.95)*Math.sqrt(N/cnt)*(hf?1:.8));
  gl.bindVertexArray(vao);gl.drawArrays(gl.POINTS,0,cnt);gl.disable(gl.BLEND);gl.bindVertexArray(null);
  const bl=(s,d,x,z)=>{const u=use(pr.bl,d);bind(u.A,0,s.t);gl.uniform2f(u.S,x,z);gl.drawArrays(gl.TRIANGLES,0,3)};bl(fb.s,fb.a,1/fb.a.w,0);bl(fb.a,fb.b,0,1/fb.a.h);bl(fb.b,fb.c,1.2/fb.c.w,0);bl(fb.c,fb.d,0,1.2/fb.c.h);bl(fb.d,fb.c,2/fb.c.w,0);bl(fb.c,fb.d,0,2/fb.c.h);
  u=use(pr.out,null);bind(u.A,0,fb.s.t);bind(u.B,1,fb.b.t);bind(u.C,2,fb.d.t);gl.uniform1f(u.T,t);{const c=anchors[0],k=cl(1-shown*6)*intro;gl.uniform4f(u.K,c.x*dpr,(H-(c.y-y))*dpr,c.s*.60*dpr,k)}gl.drawArrays(gl.TRIANGLES,0,3)}
