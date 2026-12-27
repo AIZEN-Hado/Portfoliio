@@ -44,4 +44,4 @@ Longer write-ups live in `docs/`.
 
 ## Going live
 
-Every push to `main` updates the site. Cloudflare serves [yashsinghchauhan.fizzmoth.dev](https://yashsinghchauhan.fizzmoth.dev/) with the settings in `wrangler.jsonc`, and Vercel serves a copy at portfoliio-jet.vercel.app. Files listed in `.assetsignore` stay in the repo and are not put on the Cloudflare site.
+Every push to `main` updates the site. Cloudflare serves [yashsinghchauhan.fizzmoth.dev](https://yashsinghchauhan.fizzmoth.dev/) with the settings in `wrangler.jsonc`. Files listed in `.assetsignore` stay in the repo and are not put on the Cloudflare site.
