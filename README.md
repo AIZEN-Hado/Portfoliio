@@ -11,7 +11,7 @@ AI engineer. LLM agents, retrieval, fine-tuning and the backends that carry them
 
 ## What the site is
 
-One long, dark page made of light. A single cloud of points opens as a living eclipse, then breaks up and drifts into each project in turn: a drone, a fish, stacked layers, papers, a form, a rupee coin. It ends as a portrait and a galaxy. The page scrolls at a limited speed, in step with the light, so the animation never falls behind.
+One long, dark page made of light. A single cloud of points opens as a living eclipse, then breaks up and drifts into each project in turn: a drone, a fish, stacked layers, papers, a form, a rupee coin. It ends as a portrait and a galaxy. The page moves in the same frame as the light, at whatever speed you scroll.
 
 ## How it is built
 
@@ -27,7 +27,7 @@ Plain HTML, CSS and JavaScript with raw WebGL2. No framework, no bundler, no bui
 | `assets/` | Icons, the picture shown when the link is shared, and the resume |
 
 - **Where a shape stands.** Each `.obj` in `index.html` is empty space in the layout. The shape fits itself to that space, so moving the element moves the shape.
-- **Scrolling.** `glide()` in `js/light.js` moves the page. Top speed is `go.top`, in screens per second. With animation off or reduced motion on, the browser scrolls as usual.
+- **Scrolling.** `glide()` in `js/light.js` moves the page and `go.v` holds its speed. The faster it goes, the more the light trails, streaks and loosens. With animation off or reduced motion on, the browser scrolls as usual.
 - **Weaker devices.** The page draws fewer points when frames run slow.
 - **Reduced motion.** With reduced motion on, or after "Turn animation off", the shapes stand still.
 
