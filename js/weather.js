@@ -2,10 +2,14 @@
    weather.js — draws the season and the festivals.
 
    Four canvases, all behind the text:
-     sky     fixed to the screen: snow, leaves, fireworks, fairy lights, kites, the moon
-     clouds  behind the introduction: outlined clouds, and petals in spring
-     g1, g2  strips of ground at the foot of the introduction and on top of the blue
-             section, where the objects stand: a tree, a snowman, diyas, a flag...
+     sky     fixed to the screen: snow, leaves, fireworks, kites, the moon
+     clouds  behind the introduction: two soft clouds, the lights, Santa, petals in spring
+     g1      the ground at the foot of the introduction, where the objects stand: a tree,
+             a snowman, diyas, a flag...
+     g2      the same ground, bare, along the top edge of the blue section
+
+   It is a backdrop: few things, small, slow and pale. Whatever is added here should be
+   noticed second, after the words.
 
    The strips scroll with the page like pictures, and everything is drawn in a Web
    Worker, so none of this can hold up scrolling. js/ambience.js decides what the
@@ -323,37 +327,37 @@
   function leafShape(c) { S('M0,-12 Q9,-6 7,3 Q4,11 0,13 Q-4,11 -7,3 Q-9,-6 0,-12Z', c, 1.1); L([0, -9, 0, 17], 1, 'rgba(90,40,20,0.6)'); }
 
   /* ==========================================================================
-     Which objects stand where: [object, place across the page 0..1, size, options, place on a phone (left out: not shown there)]
+     Which objects stand where: [object, place across the page 0..1, size, options, place on a phone]. Three to five each: more is clutter.
      ========================================================================== */
   var SCENES = {
-    winter: { ground: 'snow', at: [['pine', 0.05, 0.92, { snow: 1 }, 0.1], ['pine', 0.13, 0.64, { snow: 1, seed: 2 }], ['snowman', 0.24, 1, {}, 0.36], ['pine', 0.46, 0.56, { snow: 1, seed: 1 }, 0.66], ['pine', 0.93, 1.02, { snow: 1, seed: 3 }, 0.88], ['pine', 0.985, 0.68, { snow: 1, seed: 4 }]] },
-    spring: { ground: 'grass', at: [['cherry', 0.06, 1.12, {}, 0.14], ['tulips', 0.17, 1, {}, 0.42], ['grass', 0.23, 1, {}], ['grass', 0.34, 0.9, { seed: 2 }, 0.58], ['butterfly', 0.28, 0.9, {}, 0.5], ['tulips', 0.45, 0.8, { n: [[-10, 50, PINK], [6, 40, GOLD]] }], ['butterfly', 0.9, 0.9, { seed: 3, c: '#F08AB0', c2: '#FFD75F' }], ['tulips', 0.94, 1, { n: [[-14, 58, GOLD], [2, 46, RED], [17, 60, PINK]] }, 0.86], ['grass', 0.985, 1, { seed: 4 }]] },
-    summer: { ground: 'grass', at: [['sunflower', 0.03, 1, { h: 100 }, 0.08], ['sunflower', 0.08, 1, { h: 126, seed: 1 }, 0.2], ['sunflower', 0.13, 0.92, { h: 88, seed: 2 }], ['grass', 0.18, 1, {}, 0.36], ['butterfly', 0.22, 0.9, {}, 0.52], ['grass', 0.4, 1, { seed: 3 }, 0.66], ['sunflower', 0.92, 1, { h: 118, seed: 3 }, 0.88], ['sunflower', 0.97, 0.94, { h: 92, seed: 4 }], ['butterfly', 0.88, 0.8, { seed: 2, c: '#F08AB0' }]] },
-    fall: { ground: 'leaf', at: [['maple', 0.06, 1.1, {}, 0.14], ['leafpile', 0.17, 1, {}, 0.44], ['mushroom', 0.255, 0.9, {}, 0.64], ['mushroom', 0.285, 0.6, {}], ['pumpkin', 0.45, 0.8, {}], ['maple', 0.945, 1, {}, 0.88], ['pumpkin', 0.885, 0.62, {}]] },
-    diwali: { ground: 'earth', at: [['pot', 0.025, 1, {}], ['diya', 0.08, 1.1, {}, 0.12], ['anar', 0.15, 1, {}, 0.3], ['diya', 0.215, 0.92, { seed: 1 }], ['rangoli', 0.315, 1.15, {}, 0.55], ['diya', 0.415, 0.92, { seed: 2 }], ['anar', 0.475, 0.86, { seed: 0.4 }], ['diya', 0.54, 0.86, { seed: 5 }], ['diya', 0.89, 1, { seed: 3 }, 0.88], ['anar', 0.945, 0.9, { seed: 0.7 }], ['pot', 0.99, 0.9, {}]] },
-    christmas: { ground: 'snow', at: [['pine', 0.045, 0.98, { snow: 1, lit: 1 }, 0.15], ['gift', 0.118, 1, { c: RED, r: GOLD, snow: 1 }, 0.33], ['gift', 0.146, 0.82, { c: '#4C66F5', r: WHITE, w: 34, h: 40 }], ['snowman', 0.24, 1.08, {}, 0.53], ['gift', 0.42, 0.84, { c: GREEN, r: RED, snow: 1 }], ['pine', 0.49, 0.6, { snow: 1, seed: 1 }], ['gift', 0.885, 0.9, { c: GOLD, r: RED, snow: 1 }, 0.72], ['pine', 0.95, 1.1, { snow: 1, lit: 1, seed: 2 }, 0.89]] },
-    hanukkah: { ground: 'snow', at: [['menorah', 0.09, 1, {}, 0.28], ['dreidel', 0.2, 1, {}, 0.6], ['gift', 0.27, 0.8, { c: '#4C66F5', r: WHITE }], ['pine', 0.93, 0.9, { snow: 1 }, 0.88], ['pine', 0.985, 0.6, { snow: 1, seed: 2 }]] },
-    newyear: { ground: 'snow', at: [['balloon', 0.03, 1, { c: '#6F83FF', h: 128 }], ['balloon', 0.055, 1, { c: RED, h: 96, seed: 2 }, 0.08], ['year', 0.18, 1, {}, 0.45], ['popper', 0.33, 1, {}, 0.86], ['balloon', 0.45, 1, { c: GOLD, h: 104, seed: 4 }], ['popper', 0.9, 1, { flip: 0 }], ['balloon', 0.945, 1, { c: '#5CC79B', h: 122, seed: 1 }], ['balloon', 0.975, 1, { c: PINK, h: 92, seed: 5 }]] },
-    harvest: { ground: 'earth', at: [['bonfire', 0.07, 1.05, {}, 0.6], ['wheat', 0.18, 1, {}], ['pongal', 0.33, 1, {}, 0.24], ['wheat', 0.46, 0.8, {}], ['pot', 0.9, 0.95, {}, 0.88], ['wheat', 0.965, 1, {}]] },
-    republic: { ground: 'grass', at: [['pot', 0.05, 1, { c: [ORANGE, WHITE, '#5DB56A'] }, 0.56], ['balloon', 0.13, 1, { c: '#F58A2E', h: 104 }], ['balloon', 0.155, 1, { c: WHITE, h: 122, seed: 2 }, 0.72], ['balloon', 0.18, 1, { c: '#3AA068', h: 98, seed: 4 }], ['flag', 0.31, 1.12, {}, 0.14], ['flag', 0.9, 1.05, {}], ['pot', 0.87, 0.8, { c: [ORANGE, WHITE, '#5DB56A'] }, 0.9]] },
-    holi: { ground: 'earth', at: [['pichkari', 0.05, 1, {}, 0.14], ['gulal', 0.2, 1, {}, 0.6], ['pot', 0.33, 0.9, { c: ['#EE4D8B', '#FFC02E'] }], ['pichkari', 0.5, 0.86, { flip: 1 }], ['gulal', 0.92, 0.94, {}]] },
-    lunar: { ground: 'earth', at: [['redlantern', 0.03, 1, {}, 0.08], ['crackers', 0.14, 1, {}, 0.5], ['redlantern', 0.27, 0.8, { seed: 2 }], ['pot', 0.42, 0.9, { c: ['#EE86AB', '#DF3B3F'] }], ['redlantern', 0.985, 1, { flip: 1, seed: 1 }, 0.95]] },
-    valentine: { ground: 'blush', at: [['balloon', 0.03, 1, { heart: 1, c: '#E5466F', h: 120 }, 0.1], ['balloon', 0.06, 1, { heart: 1, c: '#F58AA6', h: 90, seed: 2 }, 0.22], ['letter', 0.15, 1, {}, 0.52], ['tulips', 0.26, 1, { n: [[-14, 52, '#E5466F'], [2, 62, '#F58AA6'], [17, 48, '#E5466F']] }], ['balloon', 0.93, 1, { heart: 1, c: '#E5466F', h: 104, seed: 4 }, 0.86], ['balloon', 0.965, 1, { heart: 1, c: '#F9B3C6', h: 128, seed: 1 }]] },
-    shivaratri: { ground: 'snow', at: [['diya', 0.06, 0.95, {}], ['diya', 0.17, 0.85, { seed: 2 }, 0.48], ['trishul', 0.31, 1, {}, 0.2], ['diya', 0.44, 0.85, { seed: 5 }, 0.68], ['trishul', 0.945, 0.9, {}], ['diya', 0.885, 0.9, { seed: 4 }, 0.88]] },
-    easter: { ground: 'grass', at: [['tulips', 0.035, 1, {}, 0.1], ['bunny', 0.12, 1.05, {}, 0.34], ['basket', 0.22, 1, {}, 0.64], ['grass', 0.3, 1, {}], ['butterfly', 0.36, 0.8, {}], ['tulips', 0.94, 1.05, {}, 0.9], ['bunny', 0.875, 0.8, {}]] },
-    ugadi: { ground: 'earth', at: [['rangoli', 0.08, 1.1, {}, 0.5], ['pot', 0.2, 0.95, {}], ['gudi', 0.31, 1.02, {}, 0.14], ['pot', 0.42, 0.8, {}], ['pot', 0.89, 0.95, {}, 0.86], ['gudi', 0.965, 0.95, {}]] },
-    baisakhi: { ground: 'earth', at: [['wheat', 0.04, 1.2, {}, 0.12], ['dhol', 0.15, 1.05, {}, 0.46], ['wheat', 0.26, 0.9, {}, 0.74], ['wheat', 0.91, 1.1, {}], ['dhol', 0.965, 0.8, { c: '#3F7FC0' }]] },
-    buddha: { ground: 'water', at: [['lotus', 0.06, 1.1, {}, 0.16], ['lotus', 0.17, 0.8, { seed: 2 }, 0.5], ['lotus', 0.3, 1, { seed: 4 }], ['lotus', 0.44, 0.76, { seed: 1 }], ['lotus', 0.92, 1.05, { seed: 3 }, 0.84], ['lotus', 0.985, 0.7, { seed: 6 }]] },
-    independence: { ground: 'grass', at: [['balloon', 0.05, 1, { c: '#F58A2E', h: 104 }], ['balloon', 0.075, 1, { c: WHITE, h: 122, seed: 2 }, 0.52], ['balloon', 0.1, 1, { c: '#3AA068', h: 98, seed: 4 }, 0.64], ['pot', 0.19, 0.95, { c: [ORANGE, WHITE, '#5DB56A'] }], ['flag', 0.31, 1.12, {}, 0.14], ['flag', 0.9, 1.05, {}], ['pot', 0.87, 0.8, { c: [ORANGE, WHITE, '#5DB56A'] }, 0.9]] },
-    rakhi: { ground: 'earth', at: [['rakhi', 0.1, 1, {}, 0.3], ['laddoo', 0.245, 0.95, {}, 0.74], ['diya', 0.33, 0.9, {}], ['gift', 0.89, 0.95, { c: '#E9456F', r: GOLD }], ['laddoo', 0.955, 0.9, {}]] },
-    onam: { ground: 'grass', at: [['boat', 0.12, 0.98, {}, 0.36], ['rangoli', 0.32, 1.2, { c: ['#FFFFFF', '#FFC02E', '#E9456F', '#EF8C32', '#8E68CC'] }, 0.82], ['pot', 0.92, 1, {}], ['diya', 0.98, 0.9, {}]] },
-    krishna: { ground: 'grass', at: [['matki', 0.08, 1, {}, 0.24], ['flute', 0.22, 0.95, {}, 0.68], ['pot', 0.33, 0.85, {}], ['matki', 0.93, 0.96, {}]] },
-    ganesh: { ground: 'earth', at: [['modak', 0.08, 1.05, {}, 0.24], ['diya', 0.16, 0.9, {}], ['dhol', 0.235, 1, {}, 0.6], ['pot', 0.33, 0.9, { c: ['#D9434A', GOLD] }, 0.9], ['modak', 0.92, 0.95, {}], ['diya', 0.985, 0.85, { seed: 3 }]] },
-    navratri: { ground: 'earth', at: [['garbo', 0.06, 1.05, {}, 0.18], ['dandiya', 0.16, 1, {}, 0.48], ['dhol', 0.26, 0.95, {}, 0.8], ['diya', 0.36, 0.85, {}], ['dandiya', 0.89, 0.95, {}], ['garbo', 0.955, 1, {}]] },
-    halloween: { ground: 'leaf', at: [['baretree', 0.05, 1.1, {}, 0.13], ['pumpkin', 0.125, 1, { face: 1 }, 0.38], ['pumpkin', 0.17, 0.66, { face: 1, seed: 2 }], ['ghost', 0.25, 1, {}, 0.63], ['pumpkin', 0.45, 0.72, {}], ['pumpkin', 0.885, 0.9, { face: 1, seed: 3 }, 0.87], ['baretree', 0.955, 1, {}]] },
-    gurpurab: { ground: 'earth', at: [['candle', 0.03, 1, { h: 58 }, 0.08], ['candle', 0.05, 1, { h: 40, seed: 2 }, 0.14], ['diya', 0.1, 1, {}, 0.34], ['pot', 0.17, 0.9, {}, 0.58], ['diya', 0.24, 0.9, { seed: 3 }], ['candle', 0.45, 1, { h: 46, seed: 4 }], ['diya', 0.89, 1, { seed: 5 }, 0.82], ['candle', 0.95, 1, { h: 54, seed: 1 }, 0.93], ['candle', 0.97, 1, { h: 38, seed: 6 }]] },
-    thanksgiving: { ground: 'leaf', at: [['pumpkin', 0.05, 1.12, {}, 0.14], ['pumpkin', 0.105, 0.7, {}], ['wheat', 0.17, 1, {}, 0.42], ['apples', 0.235, 1, {}, 0.66], ['leafpile', 0.44, 0.9, {}], ['maple', 0.95, 1.05, {}, 0.89], ['pumpkin', 0.88, 0.8, {}]] },
-    eidfitr: { ground: 'sand', at: [['mosque', 0.1, 0.88, {}, 0.28], ['fanoos', 0.225, 1, {}, 0.62], ['fanoos', 0.262, 0.74, { c: '#3FA58F', seed: 2 }], ['crescent', 0.34, 0.86, {}, 0.8], ['fanoos', 0.45, 0.8, { c: '#E0793C', seed: 3 }], ['fanoos', 0.89, 1, { c: '#3FA58F', seed: 4 }], ['crescent', 0.955, 0.9, {}], ['fanoos', 0.985, 0.76, { seed: 5 }, 0.94]] }
+    winter: { ground: 'snow', at: [['pine', 0.05, 0.92, { snow: 1 }, 0.1], ['snowman', 0.24, 1, {}, 0.36], ['pine', 0.46, 0.56, { snow: 1, seed: 1 }, 0.66], ['pine', 0.93, 1.02, { snow: 1, seed: 3 }, 0.88]] },
+    spring: { ground: 'grass', at: [['cherry', 0.06, 1.12, {}, 0.14], ['tulips', 0.17, 1, {}, 0.42], ['grass', 0.34, 0.9, { seed: 2 }, 0.58], ['butterfly', 0.28, 0.9, {}, 0.5], ['tulips', 0.94, 1, { n: [[-14, 58, GOLD], [2, 46, RED], [17, 60, PINK]] }, 0.86]] },
+    summer: { ground: 'grass', at: [['sunflower', 0.03, 1, { h: 100 }, 0.08], ['sunflower', 0.08, 1, { h: 126, seed: 1 }, 0.2], ['grass', 0.18, 1, {}, 0.36], ['butterfly', 0.22, 0.9, {}, 0.52], ['grass', 0.4, 1, { seed: 3 }, 0.66], ['sunflower', 0.92, 1, { h: 118, seed: 3 }, 0.88]] },
+    fall: { ground: 'leaf', at: [['maple', 0.06, 1.1, {}, 0.14], ['leafpile', 0.17, 1, {}, 0.44], ['mushroom', 0.255, 0.9, {}, 0.64], ['maple', 0.945, 1, {}, 0.88]] },
+    diwali: { ground: 'earth', at: [['diya', 0.08, 1.1, {}, 0.12], ['anar', 0.15, 1, {}, 0.3], ['rangoli', 0.315, 1.15, {}, 0.55], ['diya', 0.89, 1, { seed: 3 }, 0.88]] },
+    christmas: { ground: 'snow', at: [['pine', 0.045, 0.98, { snow: 1, lit: 1 }, 0.15], ['gift', 0.118, 1, { c: RED, r: GOLD, snow: 1 }, 0.33], ['snowman', 0.24, 1.08, {}, 0.53], ['gift', 0.885, 0.9, { c: GOLD, r: RED, snow: 1 }, 0.72], ['pine', 0.95, 1.1, { snow: 1, lit: 1, seed: 2 }, 0.89]] },
+    hanukkah: { ground: 'snow', at: [['menorah', 0.09, 1, {}, 0.28], ['dreidel', 0.2, 1, {}, 0.6], ['pine', 0.93, 0.9, { snow: 1 }, 0.88]] },
+    newyear: { ground: 'snow', at: [['balloon', 0.055, 1, { c: RED, h: 96, seed: 2 }, 0.08], ['year', 0.18, 1, {}, 0.45], ['popper', 0.33, 1, {}, 0.86]] },
+    harvest: { ground: 'earth', at: [['bonfire', 0.07, 1.05, {}, 0.6], ['pongal', 0.33, 1, {}, 0.24], ['pot', 0.9, 0.95, {}, 0.88]] },
+    republic: { ground: 'grass', at: [['pot', 0.05, 1, { c: [ORANGE, WHITE, '#5DB56A'] }, 0.56], ['balloon', 0.155, 1, { c: WHITE, h: 122, seed: 2 }, 0.72], ['flag', 0.31, 1.12, {}, 0.14], ['pot', 0.87, 0.8, { c: [ORANGE, WHITE, '#5DB56A'] }, 0.9]] },
+    holi: { ground: 'earth', at: [['pichkari', 0.05, 1, {}, 0.14], ['gulal', 0.2, 1, {}, 0.6]] },
+    lunar: { ground: 'earth', at: [['redlantern', 0.03, 1, {}, 0.08], ['crackers', 0.14, 1, {}, 0.5], ['redlantern', 0.985, 1, { flip: 1, seed: 1 }, 0.95]] },
+    valentine: { ground: 'blush', at: [['balloon', 0.03, 1, { heart: 1, c: '#E5466F', h: 120 }, 0.1], ['balloon', 0.06, 1, { heart: 1, c: '#F58AA6', h: 90, seed: 2 }, 0.22], ['letter', 0.15, 1, {}, 0.52], ['balloon', 0.93, 1, { heart: 1, c: '#E5466F', h: 104, seed: 4 }, 0.86]] },
+    shivaratri: { ground: 'snow', at: [['diya', 0.17, 0.85, { seed: 2 }, 0.48], ['trishul', 0.31, 1, {}, 0.2], ['diya', 0.44, 0.85, { seed: 5 }, 0.68], ['diya', 0.885, 0.9, { seed: 4 }, 0.88]] },
+    easter: { ground: 'grass', at: [['tulips', 0.035, 1, {}, 0.1], ['bunny', 0.12, 1.05, {}, 0.34], ['basket', 0.22, 1, {}, 0.64], ['tulips', 0.94, 1.05, {}, 0.9]] },
+    ugadi: { ground: 'earth', at: [['rangoli', 0.08, 1.1, {}, 0.5], ['gudi', 0.31, 1.02, {}, 0.14], ['pot', 0.89, 0.95, {}, 0.86]] },
+    baisakhi: { ground: 'earth', at: [['wheat', 0.04, 1.2, {}, 0.12], ['dhol', 0.15, 1.05, {}, 0.46], ['wheat', 0.26, 0.9, {}, 0.74]] },
+    buddha: { ground: 'water', at: [['lotus', 0.06, 1.1, {}, 0.16], ['lotus', 0.17, 0.8, { seed: 2 }, 0.5], ['lotus', 0.92, 1.05, { seed: 3 }, 0.84]] },
+    independence: { ground: 'grass', at: [['balloon', 0.075, 1, { c: WHITE, h: 122, seed: 2 }, 0.52], ['balloon', 0.1, 1, { c: '#3AA068', h: 98, seed: 4 }, 0.64], ['flag', 0.31, 1.12, {}, 0.14], ['pot', 0.87, 0.8, { c: [ORANGE, WHITE, '#5DB56A'] }, 0.9]] },
+    rakhi: { ground: 'earth', at: [['rakhi', 0.1, 1, {}, 0.3], ['laddoo', 0.245, 0.95, {}, 0.74]] },
+    onam: { ground: 'grass', at: [['boat', 0.12, 0.98, {}, 0.36], ['rangoli', 0.32, 1.2, { c: ['#FFFFFF', '#FFC02E', '#E9456F', '#EF8C32', '#8E68CC'] }, 0.82]] },
+    krishna: { ground: 'grass', at: [['matki', 0.08, 1, {}, 0.24], ['flute', 0.22, 0.95, {}, 0.68]] },
+    ganesh: { ground: 'earth', at: [['modak', 0.08, 1.05, {}, 0.24], ['dhol', 0.235, 1, {}, 0.6], ['pot', 0.33, 0.9, { c: ['#D9434A', GOLD] }, 0.9]] },
+    navratri: { ground: 'earth', at: [['garbo', 0.06, 1.05, {}, 0.18], ['dandiya', 0.16, 1, {}, 0.48], ['dhol', 0.26, 0.95, {}, 0.8]] },
+    halloween: { ground: 'leaf', at: [['baretree', 0.05, 1.1, {}, 0.13], ['pumpkin', 0.125, 1, { face: 1 }, 0.38], ['ghost', 0.25, 1, {}, 0.63], ['pumpkin', 0.885, 0.9, { face: 1, seed: 3 }, 0.87]] },
+    gurpurab: { ground: 'earth', at: [['candle', 0.03, 1, { h: 58 }, 0.08], ['candle', 0.05, 1, { h: 40, seed: 2 }, 0.14], ['diya', 0.1, 1, {}, 0.34], ['pot', 0.17, 0.9, {}, 0.58], ['diya', 0.89, 1, { seed: 5 }, 0.82], ['candle', 0.95, 1, { h: 54, seed: 1 }, 0.93]] },
+    thanksgiving: { ground: 'leaf', at: [['pumpkin', 0.05, 1.12, {}, 0.14], ['wheat', 0.17, 1, {}, 0.42], ['apples', 0.235, 1, {}, 0.66], ['maple', 0.95, 1.05, {}, 0.89]] },
+    eidfitr: { ground: 'sand', at: [['mosque', 0.1, 0.88, {}, 0.28], ['fanoos', 0.225, 1, {}, 0.62], ['crescent', 0.34, 0.86, {}, 0.8], ['fanoos', 0.985, 0.76, { seed: 5 }, 0.94]] }
   };
   SCENES.eidadha = SCENES.eidfitr;
 
@@ -367,7 +371,6 @@
   function solid(size, draw) { var c = surface(size * 2, size * 2), was = g; g = c.getContext('2d'); g.lineJoin = 'round'; g.lineCap = 'round'; g.translate(size, size); g.scale(size / 14, size / 14); draw(); g = was; return c; }
   function petalShape(c, e) { return function () { S('M0,-12 Q10,-5 6,6 Q3,11 0,8 Q-3,11 -6,6 Q-10,-5 0,-12Z', c, 0.9, e || 'rgba(120,40,70,0.45)'); }; }
   function flower(c, m, n) { return function () { flowerHead(0, 0, 12, c, m, n); }; }
-  function crystal(kind) { return function () { [[4.2, 'rgba(106,138,200,0.75)'], [2.1, '#FFFFFF']].forEach(function (p) { g.beginPath(); for (var i = 0; i < 6; i++) { var a = i * TAU / 6, c = cos(a), s = sin(a); g.moveTo(0, 0); g.lineTo(c * 11.4, s * 11.4); [[6.2, 3.7], [9, 2.7]].slice(0, kind).forEach(function (b) { [-0.95, 0.95].forEach(function (d) { g.moveTo(c * b[0], s * b[0]); g.lineTo(c * b[0] + cos(a + d) * b[1], s * b[0] + sin(a + d) * b[1]); }); }); } g.lineCap = 'round'; ink(p[0], p[1]); }); }; }
   function snowball() { var k = g.createRadialGradient(0, 0, 0, 0, 0, 13); k.addColorStop(0, '#FFFFFF'); k.addColorStop(0.55, 'rgba(255,255,255,0.96)'); k.addColorStop(0.74, 'rgba(190,208,238,0.7)'); k.addColorStop(1, 'rgba(160,184,226,0)'); g.fillStyle = k; g.fillRect(-14, -14, 28, 28); }
 
   var FALL = {
@@ -409,33 +412,34 @@
 
     function compose() {
       var W = P.sky.w, H = P.sky.h, i, n; on = {}; flakes = []; bits = []; stars = []; rockets = []; if (!W) return;
-      M.sky.forEach(function (s) { var q = s.split(':'); if (q[0] === 'fall') { var k = FALL[q[1]]; n = Math.round(k.n * clamp(W * H / 1.1e6, 0.42, 1.3)); for (i = 0; i < n; i++) { var o = k.of[i % k.of.length]; bits.push({ k: k, img: sprite(q[1] + i % k.of.length, o[0], o[1]), s: o[0] * rnd(0.72, 1.12), x: rnd(0, W), y: rnd(0, H), z: rnd(0.6, 1), r: k.still ? rnd(-0.15, 0.15) : rnd(0, TAU), vr: rnd(-1.5, 1.5), p: rnd(0, TAU), f: rnd(1.4, 3.2) }); } } else on[q[0]] = q[1] || true; });
-      if (M.snow) { n = Math.round(clamp(W * H / 4300, 84, 330) * M.snow); for (i = 0; i < n; i++) { var z = Math.pow(Math.random(), 1.7), c = z > 0.42 && Math.random() < 0.34; flakes.push({ x: rnd(0, W), y: rnd(0, H), z: z, s: c ? 6 + z * 10 : 2.8 + z * 6.6, c: c ? 1 + ((Math.random() * 2) | 0) : 0, r: rnd(0, TAU), vr: rnd(-0.7, 0.7), p: rnd(0, TAU), q: rnd(0.5, 1.4) }); } flakes.sort(function (a, b) { return a.z - b.z; }); }
-      if (M.part === 'night') { n = Math.round(clamp(W * H / 15000, 22, 84)); for (i = 0; i < n; i++) stars.push([Math.random(), Math.pow(Math.random(), 1.4) * 0.86, rnd(0.8, 1.9), rnd(0, TAU), rnd(0.5, 1.8)]); }
+      M.sky.forEach(function (s) { var q = s.split(':'); if (q[0] === 'fall') { var k = FALL[q[1]]; n = Math.round(k.n * 0.42 * clamp(W * H / 1.1e6, 0.42, 1.3)); for (i = 0; i < n; i++) { var o = k.of[i % k.of.length]; bits.push({ k: k, img: sprite(q[1] + i % k.of.length, o[0], o[1]), s: o[0] * rnd(0.55, 0.8), x: rnd(0, W), y: rnd(0, H), z: rnd(0.6, 1), r: k.still ? rnd(-0.15, 0.15) : rnd(0, TAU), vr: rnd(-1.5, 1.5), p: rnd(0, TAU), f: rnd(1.4, 3.2) }); } } else on[q[0]] = q[1] || true; });
+      if (M.snow) { n = Math.round(clamp(W * H / 21000, 20, 72) * M.snow); for (i = 0; i < n; i++) { var z = Math.pow(Math.random(), 1.5); flakes.push({ x: rnd(0, W), y: rnd(0, H), z: z, s: 2 + z * 2.8, p: rnd(0, TAU), q: rnd(0.25, 0.6) }); } }
+      if (M.part === 'night') { n = Math.round(clamp(W * H / 26000, 16, 48)); for (i = 0; i < n; i++) stars.push([Math.random(), Math.pow(Math.random(), 1.4) * 0.86, rnd(0.8, 1.9), rnd(0, TAU), rnd(0.5, 1.8)]); }
       if (M.season === 'summer' && (M.part === 'night' || M.part === 'evening')) on.fireflies = true;
       if (M.scene === M.season && (M.part === 'morning' || M.part === 'evening')) on.birds = true;
       on.aurora = M.part === 'night' && M.season === 'winter' && M.snow > 0; if (!on.aurora && P.aurora.w) P.aurora.x.clearRect(0, 0, 400, 400);
       cloudy();
     }
 
-    /* ---- the introduction's clouds and petals ---- */
+    /* ---- the introduction's clouds and petals, and what hangs above them ---- */
     var PUFFS = [[0, 0, 1], [0.95, -0.4, 1.25], [2, -0.12, 1], [2.75, 0.22, 0.72], [-0.85, 0.26, 0.72], [1.2, 0.35, 0.9]];
     function petal(top) { var w = P.clouds.w, h = P.clouds.h; return { x: rnd(0, w), y: top ? rnd(-40, -10) : rnd(0, h), s: rnd(5, 12), vy: rnd(22, 48), vx: rnd(8, 28), r: rnd(0, 6.28), vr: rnd(-1.6, 1.6), f: rnd(0, 6.28), vf: rnd(1.5, 3.5), p: rnd(0, 6.28), tone: Math.random() < 0.6 ? 1 : 0 }; }
     function cloudy() {
       var w = P.clouds.w, h = P.clouds.h, i; clouds = []; petals = []; if (!w) return;
-      for (i = 0; i < 4; i++) clouds.push({ x: rnd(-0.1, 1) * w, y: (0.12 + i * 0.2 + rnd(-0.04, 0.04)) * h, r: rnd(22, 46) * Math.min(1.4, w / 900 + 0.5), v: rnd(5, 13) });
-      if (M.scene === 'spring') for (i = 0; i < clamp(Math.round(w * h / 28000), 16, 56); i++) petals.push(petal(false));
+      for (i = 0; i < 2; i++) clouds.push({ x: (0.3 + i * 0.42 + rnd(-0.08, 0.08)) * w, y: (0.3 + i * 0.26) * Math.min(h, 1000), r: rnd(34, 48) * Math.min(1.3, w / 900 + 0.4), v: rnd(1.6, 3) });
+      if (M.scene === 'spring') for (i = 0; i < clamp(Math.round(w * h / 90000), 6, 18); i++) petals.push(petal(false));
     }
     function drawClouds(dt) {
       var p = P.clouds, w = p.w, h = p.h; g = p.x; g.clearRect(0, 0, w, h);
       clouds.forEach(function (cl) {
         cl.x += cl.v * dt; if (cl.x - cl.r > w) cl.x = -cl.r * 4;
-        g.beginPath(); PUFFS.forEach(function (q) { g.moveTo(cl.x + (q[0] + q[2]) * cl.r, cl.y + q[1] * cl.r); g.arc(cl.x + q[0] * cl.r, cl.y + q[1] * cl.r, q[2] * cl.r, 0, TAU); }); ink(3, thread(dark ? 0.4 : 0.24)); g.fillStyle = dark ? '#262E68' : '#F1F4FA'; g.fill();
+        PUFFS.forEach(function (q) { halo(cl.x + q[0] * cl.r, cl.y + q[1] * cl.r, q[2] * cl.r * 1.5, dark ? '96,110,190' : '255,255,255', dark ? 0.12 : 0.34); });
       });
       petals.forEach(function (q, i) {
-        q.y += q.vy * dt; q.p += dt; q.x += (q.vx + sin(q.p * 1.3) * 22) * dt; q.r += q.vr * dt; q.f += q.vf * dt; if (q.y > h + 20 || q.x > w + 30) { petals[i] = q = petal(true); q.x = rnd(-0.2, 1) * w; }
+        q.y += q.vy * 0.45 * dt; q.p += dt; q.x += (q.vx * 0.45 + sin(q.p * 0.6) * 9) * dt; q.r += q.vr * 0.4 * dt; q.f += q.vf * 0.4 * dt; if (q.y > h + 20 || q.x > w + 30) { petals[i] = q = petal(true); q.x = rnd(-0.2, 1) * w; }
         var s = q.s; g.save(); g.translate(q.x, q.y); g.rotate(q.r); g.scale(1, 0.25 + 0.75 * Math.abs(cos(q.f))); g.fillStyle = q.tone ? (dark ? 'rgba(146,160,255,0.6)' : 'rgba(44,62,245,0.5)') : thread(dark ? 0.35 : 0.22); g.beginPath(); g.moveTo(0, -s); g.quadraticCurveTo(s * 0.85, -s * 0.15, 0, s); g.quadraticCurveTo(-s * 0.85, -s * 0.15, 0, -s); g.fill(); g.restore();
       });
+      drawHung(w);
     }
 
     /* ---- the northern lights ----
@@ -473,11 +477,12 @@
         S('M21,-24 L17,-36 M19,-30 L12,-32 M23,-24 L25,-37 M24,-31 L30,-34', null, 2, '#6B442C'); S('M-15,-4 L-21,-9 L-16,2Z', WHITE, 1); B(-3, -8, 7, 15, 2, RED, 1);
       });
     }
-    function sleigh(W, H) {
-      var T = 27, u = (t + 4) % T / T * 1.9; if (u > 1) return; var s = W < 700 ? 0.74 : 1, x = -260 + u * (W + 560), y = H * 0.3 - sin(u * Math.PI) * H * 0.13;
-      at(x, y, -0.16 * cos(u * Math.PI), s, function () {
-        for (var i = 0; i < 16; i++) { var l = (t * 0.8 + i / 16) % 1; g.globalAlpha = (1 - l) * 0.9; star(-46 - l * 120, 6 + sin(i * 7) * 16 + l * 12, 4.4 * (1 - l) + 1, '#FFD257', 0); } g.globalAlpha = 1;
-        L([28, -12, 214, -8 + 3 * sin(t * 7)], 1.4, '#7A4E34'); deer(78, -4 + 3 * sin(t * 7), t * 9, 0); deer(134, -7 + 3 * sin(t * 7 + 1), t * 9 + 1.4, 0); deer(190, -10 + 3 * sin(t * 7 + 2), t * 9 + 2.8, 1);
+    /* Santa crosses once, slowly, just under the lights, and stays away for a while. He passes behind the name and the photo. */
+    function sleigh(W, small) {
+      var u = ((t + 5) % 100) / 46; if (u > 1) return; var s = small ? 0.42 : 0.52, x = -130 + u * (W + 200), y = NAV + 74 - sin(u * Math.PI) * 9;
+      at(x, y, -0.05 * cos(u * Math.PI), s, function () {
+        for (var i = 0; i < 6; i++) { var l = (t * 0.25 + i / 6) % 1; g.globalAlpha = (1 - l) * 0.5; C(-50 - l * 90, 8 + sin(i * 7) * 9 + l * 6, 2.2 * (1 - l) + 0.6, '#FFD257', 0); } g.globalAlpha = 1;
+        L([28, -12, 214, -8 + 1.6 * sin(t * 2.6)], 1.4, '#7A4E34'); deer(78, -4 + 1.6 * sin(t * 2.6), t * 3.4, 0); deer(134, -7 + 1.6 * sin(t * 2.6 + 1), t * 3.4 + 1.4, 0); deer(190, -10 + 1.6 * sin(t * 2.6 + 2), t * 3.4 + 2.8, 1);
         S('M-38,-24 Q-44,-46 -24,-48 Q-6,-48 -10,-24Z', '#A87A4B'); S('M-17,-48 L-13,-56', null, 3, GOLD); C(6, -22, 13, RED); S('M-4,-20 Q6,-8 18,-20', null, 3, WHITE); C(9, -40, 9, '#F6CDB0', 1.4); S('M1,-39 Q2,-24 11,-25 Q19,-27 18,-39 Q10,-33 1,-39Z', WHITE, 1.2); C(12, -41, 1.2, INK, 0); C(17, -38, 2, '#EE8F86', 0); S('M0,-43 Q2,-60 -11,-60 Q9,-64 18,-44Z', RED); B(-2, -47, 21, 5.4, 2.6, WHITE, 1.2); C(-12, -60, 3.6, WHITE, 1.2);
         S('M-42,-10 Q-48,-32 -38,-34 Q-33,-14 -10,-13 L16,-13 Q25,-15 28,-30 Q37,-28 33,-8 Q28,6 10,6 L-24,6 Q-39,6 -42,-10Z', '#C93A44'); S('M-37,-12 Q-31,-4 -10,-4 L14,-4 Q26,-5 30,-16', null, 2.2, GOLD); S('M-42,17 L26,17 Q41,17 40,3 M-24,6 L-24,17 M12,6 L12,17', null, 3, GOLD);
       });
@@ -486,74 +491,77 @@
 
     function drawSky(dt) {
       var p = P.sky, W = p.w, H = p.h, i, j, b, small = W < 700, u; g = p.x; g.globalAlpha = 1; g.clearRect(0, 0, W, H);
-      if (M.part === 'night') { g.fillStyle = WHITE; for (i = 0; i < stars.length; i++) { b = stars[i]; g.globalAlpha = 0.5 + 0.45 * sin(t * b[4] + b[3]); g.beginPath(); g.arc(b[0] * W, NAV + b[1] * (H - NAV), b[2], 0, TAU); g.fill(); } g.globalAlpha = 1; var hung = on.lights || on.toran; moonShape(W - (small ? 36 : clamp(W * 0.055, 56, 96)), NAV + (small ? 32 : 60) + (hung ? (small ? 26 : 40) : 0), small ? 17 : 27); }
-      if (on.birds) for (i = 0; i < 7; i++) { var sd = i % 2 ? 1 : -1, rk = (i + 1) >> 1, bx = (t * 19 + W * 0.3) % (W + 360) - 140 - rk * 25, by = H * 0.26 + sd * rk * 13 + sin(t * 0.5) * 12, fl = sin(t * 5.4 + i * 0.8) * 5; g.beginPath(); g.moveTo(bx - 9, by - 3 - fl); g.quadraticCurveTo(bx - 4, by - 5, bx, by); g.quadraticCurveTo(bx + 4, by - 5, bx + 9, by - 3 - fl); ink(1.7, thread(0.6)); }
-      if (on.powder) for (i = 0; i < 8; i++) {
-        var k = Math.floor(t * 0.1 + i * 0.125), life = (t * 0.1 + i * 0.125) % 1, px = W * ((i * 0.618 + 0.09 + k * 0.31) % 1), py = H * (0.18 + 0.7 * ((i * 0.382 + k * 0.23) % 1)), c = [['238,77,139', '#EE4D8B'], ['255,192,46', '#FFC02E'], ['56,185,138', '#38B98A'], ['85,112,255', '#5570FF'], ['160,90,210', '#A05AD2']][i % 5], a = sin(life * Math.PI);
-        halo(px, py, 80 + life * 150, c[0], 0.36 * a); g.globalAlpha = 0.75 * a; for (j = 0; j < 16; j++) { var an = j * 2.399 + i, rd = (0.3 + (j % 7) / 7) * (46 + life * 130); C(px + cos(an) * rd, py + sin(an) * rd * 0.8 + life * life * 34, 1.6 + (j % 3) * 1.3, c[1], 0); } g.globalAlpha = 1;
+      if (M.part === 'night') { g.fillStyle = WHITE; for (i = 0; i < stars.length; i++) { b = stars[i]; g.globalAlpha = 0.42 + 0.2 * sin(t * b[4] * 0.5 + b[3]); g.beginPath(); g.arc(b[0] * W, NAV + b[1] * (H - NAV), b[2], 0, TAU); g.fill(); } g.globalAlpha = 1; var hung = on.lights || on.toran; moonShape(small ? W - 36 : W * 0.54, NAV + (small ? 32 : 60) + (hung ? (small ? 26 : 40) : 0), small ? 17 : 27); }
+      if (on.birds) for (i = 0; i < 3; i++) { var sd = i % 2 ? 1 : -1, rk = (i + 1) >> 1, bx = (t * 9 + W * 0.3) % (W + 360) - 140 - rk * 25, by = H * 0.26 + sd * rk * 13 + sin(t * 0.5) * 12, fl = sin(t * 3 + i * 0.8) * 4; g.beginPath(); g.moveTo(bx - 9, by - 3 - fl); g.quadraticCurveTo(bx - 4, by - 5, bx, by); g.quadraticCurveTo(bx + 4, by - 5, bx + 9, by - 3 - fl); ink(1.3, thread(0.4)); }
+      if (on.powder) for (i = 0; i < 4; i++) {
+        var k = Math.floor(t * 0.05 + i * 0.25), life = (t * 0.05 + i * 0.25) % 1, px = W * ((i * 0.618 + 0.09 + k * 0.31) % 1), py = H * (0.18 + 0.7 * ((i * 0.382 + k * 0.23) % 1)), c = [['238,77,139', '#EE4D8B'], ['255,192,46', '#FFC02E'], ['56,185,138', '#38B98A'], ['85,112,255', '#5570FF'], ['160,90,210', '#A05AD2']][i % 5], a = sin(life * Math.PI);
+        halo(px, py, 80 + life * 150, c[0], 0.24 * a); g.globalAlpha = 0.35 * a; for (j = 0; j < 16; j++) { var an = j * 2.399 + i, rd = (0.3 + (j % 7) / 7) * (46 + life * 130); C(px + cos(an) * rd, py + sin(an) * rd * 0.8 + life * life * 34, 1.6 + (j % 3) * 1.3, c[1], 0); } g.globalAlpha = 1;
       }
-      if (on.kites) { var KC = [['#DB4650', '#FFC24D'], ['#4F6BFF', '#FF9DB8'], ['#F08A2B', '#3FAE7C'], ['#3FAE7C', '#FFE08A'], ['#8E68CC', '#FFC24D']]; for (i = 0; i < (small ? 4 : 7); i++) { var kx = W * ((i * 0.618 + 0.13) % 1) + sin(t * 0.33 + i * 2) * 50, ky = H * (0.17 + 0.6 * ((i * 0.382 + 0.1) % 1)) + sin(t * 0.52 + i) * 28; g.beginPath(); g.moveTo(kx, ky); g.quadraticCurveTo(kx - 50, ky + 150, kx - 130 - i * 14, H + 30); ink(0.9, thread(0.28)); kiteAt(kx, ky, 0.3 * sin(t * 0.7 + i * 1.3) + 0.2, (small ? 0.62 : 0.8) + (i % 3) * 0.13, KC[i % 5][0], KC[i % 5][1]); } }
-      if (on.bats) for (i = 0; i < (small ? 5 : 9); i++) { var sp = 24 + (i % 4) * 9, hx = ((i * 0.618 % 1) * (W + 160) + t * sp * (i % 2 ? 1 : -1)) % (W + 160); if (hx < 0) hx += W + 160; var hy = H * (0.16 + 0.6 * (i * 0.382 % 1)) + sin(t * 0.9 + i * 2) * 26, wf = 8 * sin(t * 9 + i); at(hx - 80, hy, 0, 0.75 + (i % 3) * 0.22, function () { g.beginPath(); g.moveTo(0, -5); g.lineTo(4, -11); g.lineTo(5, -4); g.quadraticCurveTo(16, -14 - wf, 30, -8 - wf); g.quadraticCurveTo(24, -3 - wf * 0.5, 23, 3 - wf * 0.3); g.quadraticCurveTo(16, -1, 12, 6); g.quadraticCurveTo(7, 3, 0, 11); g.quadraticCurveTo(-7, 3, -12, 6); g.quadraticCurveTo(-16, -1, -23, 3 - wf * 0.3); g.quadraticCurveTo(-24, -3 - wf * 0.5, -30, -8 - wf); g.quadraticCurveTo(-16, -14 - wf, -5, -4); g.lineTo(-4, -11); g.closePath(); g.globalAlpha = 0.5; g.fillStyle = '#4A4270'; g.fill(); g.globalAlpha = 1; }); }
+      if (on.kites) { var KC = [['#DB4650', '#FFC24D'], ['#4F6BFF', '#FF9DB8'], ['#F08A2B', '#3FAE7C'], ['#3FAE7C', '#FFE08A'], ['#8E68CC', '#FFC24D']]; for (i = 0; i < (small ? 2 : 3); i++) { var kx = W * (small ? (i * 0.618 + 0.13) % 1 : [0.55, 0.96, 0.52][i]) + sin(t * 0.16 + i * 2) * 36, ky = H * (0.17 + 0.6 * ((i * 0.382 + 0.1) % 1)) + sin(t * 0.24 + i) * 18; g.beginPath(); g.moveTo(kx, ky); g.quadraticCurveTo(kx - 50, ky + 150, kx - 130 - i * 14, H + 30); ink(0.9, thread(0.28)); kiteAt(kx, ky, 0.14 * sin(t * 0.35 + i * 1.3) + 0.2, (small ? 0.44 : 0.56) + (i % 3) * 0.13, KC[i % 5][0], KC[i % 5][1]); } }
+      if (on.bats) for (i = 0; i < (small ? 2 : 4); i++) { var sp = 11 + (i % 4) * 4, hx = ((i * 0.618 % 1) * (W + 160) + t * sp * (i % 2 ? 1 : -1)) % (W + 160); if (hx < 0) hx += W + 160; var hy = H * (0.16 + 0.6 * (i * 0.382 % 1)) + sin(t * 0.9 + i * 2) * 26, wf = 6 * sin(t * 5 + i); at(hx - 80, hy, 0, 0.5 + (i % 3) * 0.14, function () { g.beginPath(); g.moveTo(0, -5); g.lineTo(4, -11); g.lineTo(5, -4); g.quadraticCurveTo(16, -14 - wf, 30, -8 - wf); g.quadraticCurveTo(24, -3 - wf * 0.5, 23, 3 - wf * 0.3); g.quadraticCurveTo(16, -1, 12, 6); g.quadraticCurveTo(7, 3, 0, 11); g.quadraticCurveTo(-7, 3, -12, 6); g.quadraticCurveTo(-16, -1, -23, 3 - wf * 0.3); g.quadraticCurveTo(-24, -3 - wf * 0.5, -30, -8 - wf); g.quadraticCurveTo(-16, -14 - wf, -5, -4); g.lineTo(-4, -11); g.closePath(); g.globalAlpha = 0.5; g.fillStyle = '#4A4270'; g.fill(); g.globalAlpha = 1; }); }
 
       for (i = 0; i < bits.length; i++) {
-        b = bits[i]; var q = b.k; b.y += q.v * b.z * dt; b.x += (q.w * 0.6 * b.z + cos(t * 0.8 + b.p) * q.w * 1.3) * dt; b.r += (q.still ? 0 : b.vr) * dt;
+        b = bits[i]; var q = b.k; b.y += q.v * 0.45 * b.z * dt; b.x += (q.w * 0.3 * b.z + cos(t * 0.4 + b.p) * q.w * 0.6) * dt; b.r += (q.still ? 0 : b.vr * 0.4) * dt;
         if (b.y > H + 30) { b.y = -30; b.x = rnd(0, W); } else if (b.y < -40) { b.y = H + 30; b.x = rnd(0, W); } if (b.x > W + 30) b.x = -30; else if (b.x < -30) b.x = W + 30;
-        if (q.glow) halo(b.x, b.y, b.s * 2.3, q.glow, 0.5 + 0.16 * sin(t * 1.7 + b.p));
-        g.save(); g.globalAlpha = 0.6 + 0.36 * b.z; g.translate(b.x, b.y); g.rotate(q.still ? b.r + 0.1 * sin(t * 0.8 + b.p) : b.r); if (!q.still) g.scale(1, 0.28 + 0.72 * Math.abs(cos(t * b.f + b.p))); g.drawImage(b.img, -b.s, -b.s, b.s * 2, b.s * 2); g.restore();
+        if (q.glow) halo(b.x, b.y, b.s * 2.3, q.glow, 0.26 + 0.06 * sin(t * 0.8 + b.p));
+        g.save(); g.globalAlpha = 0.4 + 0.35 * b.z; g.translate(b.x, b.y); g.rotate(q.still ? b.r + 0.1 * sin(t * 0.8 + b.p) : b.r); if (!q.still) g.scale(1, 0.28 + 0.72 * Math.abs(cos(t * b.f * 0.4 + b.p))); g.drawImage(b.img, -b.s, -b.s, b.s * 2, b.s * 2); g.restore();
       }
-      if (on.fireflies) for (i = 0; i < clamp(W / 60, 9, 22); i++) { u = i * 2.399; var fq = 0.5 + 0.5 * sin(t * (0.9 + (i % 5) * 0.13) + u * 3), fx = (sin(u * 7.1 + t * 0.05) * 0.5 + 0.5) * W, fy = H * (0.35 + 0.6 * (0.5 + 0.5 * sin(u * 3.3 + t * 0.07))); halo(fx, fy, 17, '250,196,50', 0.95 * fq * fq); g.globalAlpha = fq; C(fx, fy, 1.9, '#FFE58A', 0); g.globalAlpha = 1; }
+      if (on.fireflies) for (i = 0; i < clamp(W / 120, 5, 11); i++) { u = i * 2.399; var fq = 0.5 + 0.5 * sin(t * (0.9 + (i % 5) * 0.13) + u * 3), fx = (sin(u * 7.1 + t * 0.05) * 0.5 + 0.5) * W, fy = H * (0.35 + 0.6 * (0.5 + 0.5 * sin(u * 3.3 + t * 0.07))); halo(fx, fy, 17, '250,196,50', 0.6 * fq * fq); g.globalAlpha = fq; C(fx, fy, 1.9, '#FFE58A', 0); g.globalAlpha = 1; }
 
       if (on.fireworks) {
-        nextShot -= dt; if (nextShot <= 0) { rockets.push({ x: rnd(0.08, 0.92) * W, y: rnd(0.14, 0.52) * H, r: rnd(80, 150) * clamp(W / 900, 0.66, 1), c: pick([['#F5A62B', '255,176,60'], ['#E84A5F', '240,80,100'], ['#4F6BFF', '90,120,255'], ['#2FA985', '60,190,150'], ['#A95ED0', '175,100,215']]), t: -0.34, w: Math.random() < 0.4 }); nextShot = rnd(0.7, 1.7); }
+        nextShot -= dt; if (nextShot <= 0) { rockets.push({ x: rnd(0.08, 0.92) * W, y: rnd(0.14, 0.52) * H, r: rnd(56, 96) * clamp(W / 900, 0.66, 1), c: pick([['#F5A62B', '255,176,60'], ['#E84A5F', '240,80,100'], ['#4F6BFF', '90,120,255'], ['#2FA985', '60,190,150'], ['#A95ED0', '175,100,215']]), t: -0.34, w: Math.random() < 0.4 }); nextShot = rnd(3.5, 6.5); }
         for (i = rockets.length - 1; i >= 0; i--) {
-          b = rockets[i]; b.t += dt / 2.6; if (b.t >= 1) { rockets.splice(i, 1); continue; }
+          b = rockets[i]; b.t += dt / 3.8; if (b.t >= 1) { rockets.splice(i, 1); continue; }
           if (b.t < 0) { u = 1 + b.t / 0.34; var ry = H + (b.y - H) * (1 - Math.pow(1 - u, 1.8)); g.globalAlpha = 0.8; L([b.x, ry, b.x + 2 * sin(t * 30), ry + 26 * (1 - u) + 7], 2.4, b.c[0]); g.globalAlpha = 1; continue; }
-          var grow = 1 - Math.pow(1 - b.t, 3.2), fade = Math.pow(1 - b.t, 1.15), n = 30; halo(b.x, b.y, b.r * (0.6 + grow), b.c[1], 0.42 * fade); g.globalAlpha = fade; g.lineCap = 'round';
-          for (var ring = 0; ring < 3; ring++) { var R = b.r * (1 - ring * 0.29); g.beginPath(); for (j = 0; j < n; j++) { var ang = j / n * TAU + ring * 0.11, d1 = R * grow, d0 = R * Math.max(0, grow - 0.16 * (1 - b.t) - 0.03), dr = b.t * b.t * (b.w ? 74 : 34); g.moveTo(b.x + cos(ang) * d0, b.y + sin(ang) * d0 + dr * 0.8); g.lineTo(b.x + cos(ang) * d1, b.y + sin(ang) * d1 + dr); } ink(2.5 - b.t * 1.5, ring === 1 ? '#FFD98A' : b.c[0]); }
+          var grow = 1 - Math.pow(1 - b.t, 3.2), fade = Math.pow(1 - b.t, 1.15), n = 30; halo(b.x, b.y, b.r * (0.6 + grow), b.c[1], 0.2 * fade); g.globalAlpha = fade * 0.7; g.lineCap = 'round';
+          for (var ring = 0; ring < 2; ring++) { var R = b.r * (1 - ring * 0.29); g.beginPath(); for (j = 0; j < n; j++) { var ang = j / n * TAU + ring * 0.11, d1 = R * grow, d0 = R * Math.max(0, grow - 0.16 * (1 - b.t) - 0.03), dr = b.t * b.t * (b.w ? 74 : 34); g.moveTo(b.x + cos(ang) * d0, b.y + sin(ang) * d0 + dr * 0.8); g.lineTo(b.x + cos(ang) * d1, b.y + sin(ang) * d1 + dr); } ink(1.7 - b.t, ring === 1 ? '#FFD98A' : b.c[0]); }
           g.globalAlpha = 1;
         }
       }
-      if (on.sleigh) sleigh(W, H);
-
       if (flakes.length) {
-        var wind = 17 * sin(t * 0.17) + 11 * sin(t * 0.43 + 1) + 8, fl0 = sprite('ball', 9, snowball);
+        var wind = 4 * sin(t * 0.11) + 3, ball = sprite('ball', 9, snowball);
         for (i = 0; i < flakes.length; i++) {
-          b = flakes[i]; b.y += (24 + 66 * b.z) * dt; b.x += (wind * (0.4 + b.z) + cos(t * b.q + b.p) * (8 + 14 * b.z)) * dt; b.r += b.vr * dt;
-          if (b.y > H + 20) { b.y = -20; b.x = rnd(-40, W); } if (b.x > W + 24) b.x = -24; else if (b.x < -24) b.x = W + 24;
-          g.globalAlpha = dark ? (b.c ? 0.34 + 0.26 * b.z : 0.44 + 0.34 * b.z) : 0.62 + 0.38 * b.z;
-          if (b.c) { g.save(); g.translate(b.x, b.y); g.rotate(b.r); g.drawImage(sprite('cr' + b.c, 16, crystal(b.c)), -b.s, -b.s, b.s * 2, b.s * 2); g.restore(); } else g.drawImage(fl0, b.x - b.s, b.y - b.s, b.s * 2, b.s * 2);
+          b = flakes[i]; b.y += (9 + 15 * b.z) * dt; b.x += (wind * (0.4 + b.z) + cos(t * b.q + b.p) * 4) * dt;
+          if (b.y > H + 20) { b.y = -20; b.x = rnd(0, W); } if (b.x > W + 24) b.x = -24; else if (b.x < -24) b.x = W + 24;
+          g.globalAlpha = dark ? 0.24 + 0.3 * b.z : 0.45 + 0.4 * b.z; g.drawImage(ball, b.x - b.s, b.y - b.s, b.s * 2, b.s * 2);
         } g.globalAlpha = 1;
       }
 
-      // hung along the top of the page
-      var segs = Math.max(2, Math.round(W / (small ? 190 : 250))), step = W / segs;
+    }
+
+    /* ---- hung along the top of the introduction: they are part of the page and scroll away with it ---- */
+    function drawHung(W) {
+      var small = W < 700, segs = Math.max(2, Math.round(W / (small ? 195 : 360))), step = W / segs, i, j, u;
       if (on.lights) {
-        var LL = LIGHTS[on.lights], y0 = NAV + (on.toran ? 17 : 3), idx = 0; g.beginPath(); for (i = 0; i < segs; i++) { g.moveTo(i * step, y0); g.quadraticCurveTo((i + 0.5) * step, y0 + 48, (i + 1) * step, y0); } ink(1.4, thread(0.55));
-        for (i = 0; i < segs; i++) for (j = 0; j < 7; j++, idx++) { u = (j + 0.5) / 7; var lx = (i + u) * step, ly = y0 + 96 * u * (1 - u), lc = LL[idx % LL.length], lo = 0.5 + 0.5 * sin(t * 1.9 + idx * 1.9); halo(lx, ly + 8, 27, lc[1], 0.34 + 0.6 * lo); B(lx - 2.4, ly - 1, 4.8, 4.6, 1, '#4C557F', 0); E(lx, ly + 8, 4.3, 5.9, lc[0], 1); C(lx - 1.3, ly + 5.8, 1.2, 'rgba(255,255,255,0.9)', 0); }
+        var LL = LIGHTS[on.lights], y0 = NAV + (on.toran ? 15 : 4), idx = 0, n = small ? 5 : 8; g.beginPath(); for (i = 0; i < segs; i++) { g.moveTo(i * step, y0); g.quadraticCurveTo((i + 0.5) * step, y0 + 34, (i + 1) * step, y0); } ink(1, thread(0.34));
+        for (i = 0; i < segs; i++) for (j = 0; j < n; j++, idx++) { u = (j + 0.5) / n; var lx = (i + u) * step, ly = y0 + 68 * u * (1 - u), lc = LL[idx % LL.length], lo = 0.5 + 0.5 * sin(t * 0.7 + idx * 1.9); halo(lx, ly + 5, 13, lc[1], 0.2 + 0.26 * lo); E(lx, ly + 5, 2.7, 3.8, lc[0], 0); }
       }
-      if (on.toran) for (i = 0; i < segs; i++) for (j = 0; j <= 12; j++) { u = j / 12; var tx = (i + u) * step, ty = NAV + 6 + 60 * u * (1 - u); if (j % 3 === 0) at(tx, ty + 4, 0.06 * sin(t * 1.3 + i + j), 1, function () { S('M0,0 Q-9,13 0,31 Q9,13 0,0Z', '#5BB077', 1.1); L([0, 4, 0, 25], 0.8, '#2F7D55'); }); mari(tx, ty, 7.4, j % 2 ? ORANGE : GOLD); }
+      if (on.toran) for (i = 0; i < segs; i++) for (j = 0; j <= 14; j++) { u = j / 14; var tx = (i + u) * step, ty = NAV + 5 + 48 * u * (1 - u); if (j % 7 === 0) at(tx, ty + 3, 0.04 * sin(t * 0.6 + i + j), 0.62, function () { S('M0,0 Q-9,13 0,31 Q9,13 0,0Z', '#5BB077', 1.1); }); mari(tx, ty, 4.2, j % 2 ? ORANGE : GOLD); }
+      if (on.sleigh) sleigh(W, small);
     }
 
     /* ---- the ground and what stands on it ---- */
     function drawGround(p, flip) {
-      var W = p.w, H = p.h, x, i, sc = SCENES[M.scene] || SCENES[M.season], G = (dark ? GROUND_NIGHT : GROUND)[sc.ground], small = W < 700, k = small ? 0.8 : clamp(W / 1440, 0.86, 1.12), pad = small ? 20 : clamp(W * 0.05, 20, 80), rise = sc.ground === 'snow' && M.snow ? Math.min(9, 2 + t * 0.12) : 0, base = H - (flip ? 52 : 40) - rise;
+      var W = p.w, H = p.h, x, i, sc = SCENES[M.scene] || SCENES[M.season], G = (dark ? GROUND_NIGHT : GROUND)[sc.ground], small = W < 700, k = small ? 0.62 : clamp(W / 1440, 0.86, 1.12) * 0.67, pad = small ? 20 : clamp(W * 0.05, 20, 80), rise = sc.ground === 'snow' && M.snow ? Math.min(9, 2 + t * 0.12) : 0, base = H - (flip ? 52 : 40) - rise;
       g = p.x; g.globalAlpha = 1; g.clearRect(0, 0, W, H);
       function top(x) { var a = x / W * TAU; return base + 7 * sin(a * 1.5 + (flip ? 2 : 0.4)) + 3.5 * sin(a * 4.2 + 1); }
       function hill(dy) { g.beginPath(); g.moveTo(0, H); for (x = 0; x <= W + 8; x += 8) g.lineTo(x, top(x) + dy + (sc.ground === 'water' ? 1.6 * sin(x * 0.05 + t * 1.6 + dy) : 0)); g.lineTo(W, H); }
-      if (flip) { g.save(); g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0); g.lineTo(W, H - 14); for (x = W; x >= 0; x -= 8) g.lineTo(x, H - 13 + 7 * sin(x * 0.021) + 4 * sin(x * 0.057 + 1)); g.lineTo(0, H - 9); g.closePath(); g.clip(); }
+      if (flip) { g.save(); g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0); g.lineTo(W, H - 14); for (x = W; x >= 0; x -= 8) g.lineTo(x, H - 13 + 6 * sin(x * 0.0085 + 1)); g.lineTo(0, H - 13); g.closePath(); g.clip(); }
       // the back rise, then the ground itself; on the blue section it lies over the edge like a drift, elsewhere it melts into the page
       g.beginPath(); g.moveTo(0, H); for (x = 0; x <= W + 8; x += 8) g.lineTo(x, base - 15 + 10 * sin(x / W * TAU * 1.1 + (flip ? 4 : 1.6))); g.lineTo(W, H); g.fillStyle = shade(G, 0.55, base - 30, H, flip); g.fill();
       var body = shade(G, 1, base - 12, H, flip);
-      hill(0); g.fillStyle = body; g.fill(); g.beginPath(); for (x = 0; x <= W + 8; x += 8) g[x ? 'lineTo' : 'moveTo'](x, top(x) + (sc.ground === 'water' ? 1.6 * sin(x * 0.05 + t * 1.6) : 0)); ink(1.7, thread(0.5));
+      hill(0); g.fillStyle = body; g.fill(); g.beginPath(); for (x = 0; x <= W + 8; x += 8) g[x ? 'lineTo' : 'moveTo'](x, top(x) + (sc.ground === 'water' ? 1.6 * sin(x * 0.05 + t * 1.6) : 0)); ink(1, thread(0.22));
       if (sc.ground === 'water') for (i = 1; i < 4; i++) { g.beginPath(); for (x = 0; x <= W; x += 10) g[x ? 'lineTo' : 'moveTo'](x, top(x) + i * 9 + 2 * sin(x * 0.045 + t * 1.4 + i * 2)); ink(1.1, 'rgba(90,150,190,0.35)'); }
-      if (sc.ground === 'snow') for (i = 0; i < W / 46; i++) { x = (i * 197.3) % W; g.globalAlpha = 0.35 + 0.65 * Math.abs(sin(t * 1.3 + i * 2.1)); C(x, top(x) + 8 + (i * 13) % 22, 1.3, '#9FB9E6', 0); } g.globalAlpha = 1;
-      if (flip) g.restore();
+      if (sc.ground === 'snow') for (i = 0; i < W / 90; i++) { x = (i * 197.3) % W; g.globalAlpha = 0.2 + 0.2 * Math.abs(sin(t * 0.5 + i * 2.1)); C(x, top(x) + 8 + (i * 13) % 22, 1.3, '#9FB9E6', 0); } g.globalAlpha = 1;
+      if (flip) { g.restore(); return; }      // the edge of the blue section is only that: the objects stand once, in the introduction
+      var real = t; t *= 0.45;      // everything that stands on the ground moves at less than half speed
       for (i = 0; i < sc.at.length; i++) {
-        var it = sc.at[i], fx = small ? it[4] : it[1]; if (fx === undefined) continue; if (flip) fx = 1 - fx;
+        var it = sc.at[i], fx = small ? it[4] : it[1];
         var X = pad + fx * (W - pad * 2), o = it[3]; if (it[0] === 'year') o.year = M.year; if (it[0] === 'menorah') o.lit = M.lit;
         if (sc.ground !== 'water' && it[0] !== 'crescent' && it[0] !== 'butterfly') { g.globalAlpha = 0.13; E(X + 6, top(X) + 5, 34 * it[2] * k, 5 * k, INK, 0); g.globalAlpha = 1; }
         g.save(); g.translate(X, top(X) + 4); g.scale(it[2] * k, it[2] * k); g.lineJoin = 'round'; ART[it[0]](o); g.restore(); g.globalAlpha = 1;
       }
+      t = real;
     }
     function shade(G, a, y0, y1, flip) { var k = g.createLinearGradient(0, y0, 0, y1); k.addColorStop(0, 'rgba(' + hex(G[0]) + ',' + a + ')'); k.addColorStop(flip ? 1 : 0.5, 'rgba(' + G[1] + ',' + (flip ? a : a * 0.75) + ')'); if (!flip) k.addColorStop(1, 'rgba(' + G[1] + ',0)'); return k; }
     function hex(h) { return parseInt(h.slice(1, 3), 16) + ',' + parseInt(h.slice(3, 5), 16) + ',' + parseInt(h.slice(5, 7), 16); }

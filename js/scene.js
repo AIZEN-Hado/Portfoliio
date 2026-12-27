@@ -1,8 +1,8 @@
 /* ============================================================================
    scene.js — "the figure"
 
-   One body of points that reshapes itself into whatever is being read: loose dust
-   around the portrait, the six projects together, each project's own drawing, the
+   One body of points that reshapes itself into whatever is being read:
+   the six projects together, each project's own drawing, the
    skills, and a paper plane at the end. Plain 2D canvas with its own small perspective
    projection, no WebGL.
 
@@ -43,7 +43,7 @@
     };
   }
 
-  var MUL = 1;     // sampling multiplier: the small copies in the orbit are drawn with fewer dots
+  var MUL = 1;     // sampling multiplier: the small copies beside the index are drawn with fewer dots
   var S = 0.16;    // outline spacing, in shape units
 
   /* ---- shape-drawing helpers ---- */
@@ -480,16 +480,12 @@
 
   var PROJECTS = ['doc', 'fish', 'radar', 'mesh', 'balancer', 'form'];
   // page order, which is also the order the dots are matched in
-  var ORDER = ['orbit', 'grid'].concat(PROJECTS, ['net', 'db', 'browser', 'cloud', 'dial', 'plane']);
+  var ORDER = ['grid'].concat(PROJECTS, ['net', 'db', 'browser', 'cloud', 'dial', 'plane']);
 
   /* ==========================================================================
      Building the body
      ========================================================================== */
   var CHUNK = 6;
-  /* In the introduction the dots are loose dust around the person in the photo. This is his outline: how far it is from the
-     middle of his face, every ten degrees from lower right, over the head, to lower left, in tenths of the portrait's width. */
-  var OUTLINE = [2.04,2.18,2.22,2.3,2.38,2.32,2.46,3.22,3.54,3.68,3.88,4.1,4.18,4.18,4.16,4.06,3.76,3.54,3.04,2.7,2.78,2.7,2.68,2.52,2.42,5.78,6.54], FACE = 1.05;
-
   function bounds(pts) {
     var b = [1e9, -1e9, 1e9, -1e9];
     pts.forEach(function (p) { if (p[0] < b[0]) b[0] = p[0]; if (p[0] > b[1]) b[1] = p[0]; if (p[1] < b[2]) b[2] = p[1]; if (p[1] > b[3]) b[3] = p[1]; });
@@ -498,7 +494,7 @@
 
   function buildBody() {
     var R = rng(20260611), defs = {};
-    ORDER.slice(2).forEach(function (name) {
+    ORDER.slice(1).forEach(function (name) {
       var k = Kit(); SHAPES[name](k);
       defs[name] = { pts: k.pts, edges: k.edges, runs: k.runs, b: bounds(k.pts), live: SHAPES[name].live || null };
     });
@@ -518,21 +514,16 @@
       if (glyph.pts.length <= biggest * 1.12) break;
     }
     MUL = 1;
-    defs.orbit = glyph; defs.grid = glyph;
+    defs.grid = glyph;
 
     var K = Math.ceil(Math.max(biggest, glyph.pts.length) / CHUNK) + 2, N = K * CHUNK;
     var body = { N: N, K: K, shapes: {}, hash: new Float32Array(N) };
     var c, i, j;
     for (c = 0; c < K; c++) { var h = R(); for (i = 0; i < CHUNK; i++) body.hash[c * CHUNK + i] = h; }
-    body.dust = new Float32Array(N * 4);       // angle, distance, depth and size of each dot around him; near half of them wait unseen
-    for (i = 0; i < N; i++) {
-      var deg = -34 + 248 * R(), at0 = (deg + 40) / 10, k0 = at0 | 0, rim = OUTLINE[k0] + (OUTLINE[k0 + 1] - OUTLINE[k0]) * (at0 - k0);
-      var off = -Math.log(1 - R() * 0.96); body.dust[i * 4] = deg / 360 * TAU; body.dust[i * 4 + 1] = rim + 0.1 + off * 0.85; body.dust[i * 4 + 2] = -5.5 * R(); body.dust[i * 4 + 3] = R() < 0.48 ? 0 : (0.4 + 0.5 * R()) * (1 - off * 0.17);
-    }
 
     // rough resting places, only used to match one shape's runs with the next one's
     function rough(name, p) {
-      if (name === 'orbit' || name === 'grid') return [(p[5] % 2 ? 0.27 : -0.27) + p[0] * 0.4, 0.33 - Math.floor(p[5] / 2) * 0.33 + p[1] * 0.3];
+      if (name === 'grid') return [(p[5] % 2 ? 0.27 : -0.27) + p[0] * 0.4, 0.33 - Math.floor(p[5] / 2) * 0.33 + p[1] * 0.3];
       var d = defs[name], m = Math.max(d.b.w, d.b.h); return [(p[0] - d.b.cx) / m, (p[1] - d.b.cy) / m];
     }
 
@@ -568,10 +559,9 @@
           flip[c] = turned < same ? 1 : 0;
         }
       }
-      if (name === 'grid') { perm = body.shapes.orbit.perm; flip = body.shapes.orbit.flip; }
 
       var sh = {
-        name: name, live: d.live, b: d.b, perm: perm, flip: flip, glyphs: name === 'orbit' || name === 'grid',
+        name: name, live: d.live, b: d.b, perm: perm, flip: flip, glyphs: name === 'grid',
         x: new Float32Array(N), y: new Float32Array(N), z: new Float32Array(N), s: new Float32Array(N), tone: new Float32Array(N), part: new Int8Array(N), edges: null, runs: d.runs
       };
       var dotOf = new Int32Array(n).fill(-1), next = new Array(N);
@@ -647,13 +637,11 @@
     function gridFor(s) { return s.w > s.sh * 1.15 ? 3 : 2; }
     // how many pixels one shape unit is, so the shape fills the space it has been given
     function fit(s, sh) {
-      if (sh.name === 'orbit') return s.w / 10;
       if (sh.name === 'grid') { var c = gridFor(s), r = 6 / c; return Math.min(s.w / (c * 4.3), s.sh / (r * 4.0)); }
       return Math.min(s.w / (sh.b.w + 0.9), s.sh / (sh.b.h + 0.9), 92);
     }
-    // room around the free space, for shapes that move or turn, and for the dust around the portrait
+    // room around the free space, for shapes that move or turn
     function homeSize(s) {
-      if (s.shape === 'orbit') return [Math.ceil(s.w * 1.9), Math.ceil(s.w * 1.8)];
       var m = clamp(Math.min(s.w, s.sh) * 0.16, 26, 96); return [Math.ceil(s.w + m * 2), Math.ceil(s.sh + m * 2)];
     }
 
@@ -684,15 +672,8 @@
     }
     function choose() { if (stops.length) setShape(hold || stops[stop].shape); }
 
-    function sized(sh, i) { return sh.name === 'orbit' ? body.dust[i * 4 + 3] : sh.s[i]; }
     var q = [0, 0, 0, 0];
     function goal(sh, i) {          // where dot i belongs right now, in q
-      if (sh.name === 'orbit') {
-        var a = body.dust[i * 4], far = body.dust[i * 4 + 1], own = i * 2.399;
-        if (!reduced) { a += Math.sin(t * 0.11 + own) * 0.05; far += (Math.sin(t * 0.37 + own * 1.7) + 1) * 0.13; }
-        q[0] = Math.cos(a) * far; q[1] = FACE + Math.sin(a) * far; q[2] = body.dust[i * 4 + 2];
-        return;
-      }
       if (sh.name === 'grid') {
         var g = sh.part[i], rows = 6 / gridCols, col = g % gridCols, row = (g / gridCols) | 0;
         q[0] = (col - (gridCols - 1) / 2) * 4.3 + sh.x[i] * 3.1; q[1] = ((rows - 1) / 2 - row) * 4.0 + sh.y[i] * 3.1 + (reduced ? 0 : Math.sin(t * 0.9 + g * 1.3) * 0.09); q[2] = sh.z[i] * 3.1;
@@ -737,7 +718,7 @@
           s = spring(offS[i], 0, vS[i], 4.4, dt); offS[i] = s[0]; vS[i] = s[1];
         }
         // the figure turns a little as its section goes by, and leans toward the cursor
-        var gain = shape.name === 'orbit' ? 0.12 : shape.glyphs ? 0.35 : 1;
+        var gain = shape.glyphs ? 0.25 : 0.6;
         var turn = clamp((scrollY + H * 0.5 - st.mid) / H, -1, 1) * 0.42 + (pointer.on ? (pointer.x / W - 0.5) * 0.4 : 0) + Math.sin(t * 0.5) * 0.09;
         var lean = pointer.on ? (pointer.y / H - 0.5) * 0.24 : 0;
         s = spring(ry, turn * gain, ryV, 3.2, dt); ry = s[0]; ryV = s[1];
@@ -759,7 +740,7 @@
         if (target[i] !== shape && t >= dueAt[i]) target[i] = shape;
         var sh = target[i], hs = body.hash[i];
         goal(sh, i);
-        if (reduced) { X[i] = q[0]; Y[i] = q[1]; Z[i] = q[2]; SZ[i] = sized(sh, i); TN[i] = sh.tone[i]; OFF[i] = 0; arrived++; }
+        if (reduced) { X[i] = q[0]; Y[i] = q[1]; Z[i] = q[2]; SZ[i] = sh.s[i]; TN[i] = sh.tone[i]; OFF[i] = 0; arrived++; }
         else {
           var dx = q[0] - X[i], dy = q[1] - Y[i], dz = q[2] - Z[i], d = Math.sqrt(dx * dx + dy * dy + dz * dz);
           var om = (6.8 + hs * 1.7) * (0.35 + 0.65 * born), k = om * om, c = 2 * om;
@@ -770,7 +751,7 @@
           X[i] += VX[i] * dt; Y[i] += VY[i] * dt; Z[i] += VZ[i] * dt;
           OFF[i] = d; if (d < 0.35) arrived++;
           var e = Math.min(1, dt * 6.5);
-          SZ[i] += (sized(sh, i) - SZ[i]) * e; TN[i] += (sh.tone[i] - TN[i]) * e;
+          SZ[i] += (sh.s[i] - SZ[i]) * e; TN[i] += (sh.tone[i] - TN[i]) * e;
         }
 
         var x = X[i], y = Y[i], z = Z[i];
@@ -813,7 +794,7 @@
       // hairlines knit back in as neighbouring dots come together
       var ed = shape.edges, tone, sd, any, lim2 = shape.glyphs ? 0.8 : 0.42; lim2 *= lim2;
       ctx.lineWidth = 0.9;
-      if (shape.name !== 'orbit') for (sd = 0; sd < 2; sd++) for (tone = 0; tone < 2; tone++) {
+      for (sd = 0; sd < 2; sd++) for (tone = 0; tone < 2; tone++) {
         any = false; ctx.beginPath();
         for (i = 0; i < ed.length; i += 2) {
           var p = ed[i], r = ed[i + 1];
@@ -827,8 +808,8 @@
       }
 
       // on the way, each run of dots holds together as a strand
-      if (formed < 0.97 && shape.name !== 'orbit') {
-        ctx.strokeStyle = 'rgba(' + (edgeY < 0 ? PAPER : ink) + ',' + (0.3 * (1 - formed) * born).toFixed(3) + ')';
+      if (formed < 0.97) {
+        ctx.strokeStyle = 'rgba(' + (edgeY < 0 ? PAPER : ink) + ',' + (0.08 * (1 - formed) * born).toFixed(3) + ')';
         ctx.beginPath();
         for (i = 0; i < N - 1; i++) {
           if (i % CHUNK === CHUNK - 1 || OFF[i] < 0.4 || grp[i] < 0 || grp[i + 1] < 0) continue;
@@ -838,7 +819,7 @@
         ctx.stroke();
       }
 
-      var fade = 0.5 + 0.5 * smooth(formed / 0.8);       // and is lighter, so it never fights the text it passes behind
+      var fade = 0.1 + 0.9 * smooth((formed - 0.25) / 0.65);       // and is barely there: one drawing fades away and the next one settles in
       for (var g = 0; g < GR; g++) {
         var n = len[g]; if (!n) continue;
         var L = lists[g];
@@ -875,7 +856,7 @@
       }
 
       // the cursor is a query: the dots nearest to it answer
-      if (nNear > 2 && formed > 0.7 && shape.name !== 'orbit') {
+      if (nNear > 2 && formed > 0.7) {
         var col = pty > edgeY ? WHITE : accent;
         ctx.lineWidth = 1;
         for (i = 0; i < nNear; i++) {
@@ -919,9 +900,7 @@
         case 'start':
           if (started) break;
           started = true; choose();
-          for (var i = 0; i < N; i++) {         // the dots come in from all around and find their places
-            var a = R() * TAU, r = 9 + R() * 16; X[i] = Math.cos(a) * r; Y[i] = Math.sin(a) * r; Z[i] = (R() - 0.5) * 18; target[i] = shape;
-          }
+          for (var i = 0; i < N; i++) { goal(shape, i); X[i] = q[0]; Y[i] = q[1]; Z[i] = q[2]; SZ[i] = shape.s[i]; TN[i] = shape.tone[i]; target[i] = shape; }      // the first drawing is simply there
           bornAt = t; break;
       }
       if (started) schedule();
