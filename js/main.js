@@ -14,7 +14,7 @@
   function $$(s, el) { return Array.prototype.slice.call((el || doc).querySelectorAll(s)); }
   function clamp(v, lo, hi) { return v < lo ? lo : v > hi ? hi : v; }
 
-  var canvas = $('#figure'), nav = $('#nav'), progress = $('#progress'), contact = $('#contact'), portrait = $('#portrait');
+  var canvas = $('#figure'), nav = $('#nav'), progress = $('#progress'), contact = $('#contact');
   var projs = $$('.proj'), sections = $$('[data-nav]');
   var navLinks = $$('.nav__links a', nav);
   var reduceMQ = win.matchMedia('(prefers-reduced-motion: reduce)');
@@ -68,19 +68,14 @@
 
     $$('[data-stop]').forEach(function (el) {
       var shape = el.getAttribute('data-stop'), z = box(el), s = { shape: shape, from: z.y, to: z.y + z.h, sticky: false, stick: 0, line: 0.74 };
-      if (shape === 'orbit') {
-        var p = box(portrait);
-        s.x = p.x; s.w = p.w; s.top = p.y; s.h = s.sh = p.h; s.bottom = p.y + p.h; s.slot = s.host = portrait;
-      } else {
-        // the four skill groups share one space
-        var skill = el.classList.contains('skillset'), slot = skill ? $('.skills__fig .slot') : $('.slot', el);
-        if (!slot || !slot.offsetParent) return;            // no room for a drawing here on this screen
-        var space = $('.slot__space', slot), col = box(slot.parentNode), cs = win.getComputedStyle(slot), sp = box(space);
-        s.slot = slot; s.host = space;
-        s.x = sp.x; s.w = sp.w; s.sh = sp.h; s.h = slot.offsetHeight; s.top = col.y + (parseFloat(cs.marginTop) || 0); s.bottom = col.y + col.h;
-        s.sticky = cs.position === 'sticky'; s.stick = parseFloat(cs.top) || 0;
-        if (s.sticky) s.line = skill ? 0.42 : 0.56;
-      }
+      // the four skill groups share one space
+      var skill = el.classList.contains('skillset'), slot = skill ? $('.skills__fig .slot') : $('.slot', el);
+      if (!slot || !slot.offsetParent) return;            // no room for a drawing here on this screen
+      var space = $('.slot__space', slot), col = box(slot.parentNode), cs = win.getComputedStyle(slot), sp = box(space);
+      s.slot = slot; s.host = space;
+      s.x = sp.x; s.w = sp.w; s.sh = sp.h; s.h = slot.offsetHeight; s.top = col.y + (parseFloat(cs.marginTop) || 0); s.bottom = col.y + col.h;
+      s.sticky = cs.position === 'sticky'; s.stick = parseFloat(cs.top) || 0;
+      if (s.sticky) s.line = skill ? 0.42 : 0.56;
       list.push(s);
     });
     // every point of the page belongs to exactly one stop
