@@ -77,7 +77,7 @@ function galaxy(){return()=>{const k=R();if(k<.16){const r=Math.abs(G())*.20,a=R
 /* ---------- shaders ---------- */
 const VS=`#version 300 es
 precision highp float;layout(location=0)in vec4 p0;layout(location=1)in vec4 c0;layout(location=2)in vec4 p1;layout(location=3)in vec4 c1;layout(location=4)in vec4 rn;
-uniform vec2 R,Pt;uniform vec3 A0,A1;uniform ivec2 S;uniform float P,T,I,D,Pf,Px,V;uniform vec2 Lk,Ex;uniform float Bd,Sg,Rd,Gl,Fl;uniform vec3 Lg;out vec3 col;
+uniform vec2 R,Pt;uniform vec3 A0,A1;uniform ivec2 S;uniform float P,T,I,D,Pf,Px,V;uniform vec2 Lk,Ex;uniform float Bd,Sg,Rd,Gl,Fl;uniform vec3 Lg;uniform float Jm;out vec3 col;
 mat3 ry(float a){float c=cos(a),s=sin(a);return mat3(c,0,-s,0,1,0,s,0,c);}mat3 rx(float a){float c=cos(a),s=sin(a);return mat3(1,0,0,0,c,s,0,-s,c);}mat3 rz(float a){float c=cos(a),s=sin(a);return mat3(c,s,0,-s,c,0,0,0,1);}
 vec3 pose(int k,vec3 p,float g,inout float b,bool second){vec2 L=Lk;
  if(g>254.){float a=T*.12*(.4+rn.x)+rn.y*6.3;return ry(a)*p;}
@@ -102,7 +102,7 @@ vec3 pose(int k,vec3 p,float g,inout float b,bool second){vec2 L=Lk;
  float r=length(p.xz);p=ry(T*.16/(r+.35))*p;return rx(.42+L.y*.12)*rz(.10)*p;}
 void main(){float b0=p0.w,b1=p1.w;vec3 a=pose(S.x,p0.xyz*2.5,floor(c0.w*255.+.5),b0,false),z=pose(S.y,p1.xyz*2.5,floor(c1.w*255.+.5),b1,S.y==0);
  vec2 pn=a.xy*1.30+(rn.xy-.5)*.34;float pt=.5+.27*sin(pn.x*2.3+pn.y*1.1+.8)+.23*sin(pn.y*3.1-pn.x*1.9+2.4);
- float od=clamp(.60*pt+.40*rn.w,0.,1.),e=clamp(P*(1.+Sg)-od*Sg,0.,1.),es=e*e*e*(e*(e*6.-15.)+10.),wm=sin(3.14159*e);wm*=wm;
+ float od=clamp(.60*pt+.40*rn.w,0.,1.),e=clamp(P*(1.+Sg)-od*Sg,0.,1.),es=e*e*e*(e*(e*6.-15.)+10.),wm=sin(3.14159*e);wm=max(wm*wm,Jm);
  float ka=1./(1.-a.z*.26),kb=1./(1.-z.z*.26);vec2 h=rn.xy*2.-1.,q0=A0.xy+vec2(a.x,-a.y)*A0.z*ka,q1=A1.xy+vec2(z.x,-z.y)*A1.z*kb;
  vec2 f=pn*.85+vec2(e*1.5+T*.045+Fl*.35,T*.035-e*1.2-Fl*.6);f+=.75*sin(f.yx*1.6+vec2(T*.10,1.7));f+=.42*sin(f.yx*2.7+vec2(2.3,T*.08));f+=.20*sin(f.yx*5.1+vec2(.6,4.1));
  vec2 drift=vec2(sin(f.x*1.7+f.y*.6),cos(f.y*1.4-f.x*.8)*.85),own=vec2(sin(T*.28+rn.x*39.+e*2.6),cos(T*.24+rn.y*37.+e*2.1));
@@ -137,29 +137,50 @@ const use=(p,f)=>{gl.useProgram(p.p);gl.bindFramebuffer(gl.FRAMEBUFFER,f?f.f:nul
 let vao,rb,cur=[null,null];function attach(a,b){if(cur[0]===a&&cur[1]===b)return;cur=[a,b];gl.bindVertexArray(vao);[[a.p,0,a.c,1],[b.p,2,b.c,3]].forEach(([p,i,c,j])=>{gl.bindBuffer(gl.ARRAY_BUFFER,p);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,4,gl.SHORT,true,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,c);gl.enableVertexAttribArray(j);gl.vertexAttribPointer(j,4,gl.UNSIGNED_BYTE,true,0,0)})}
 function draw(dt){t+=dt;intro=Math.min(1,intro+dt/3.1);y=scrollY;
  const ks=1-Math.exp(-dt*5);ptr.lx+=(ptr.tx-ptr.lx)*ks;ptr.ly+=(ptr.ty-ptr.ly)*ks;ptr.f+=(ptr.to-ptr.f)*(1-Math.exp(-dt*(ptr.to>ptr.f?9:2.2)));
- const go=phone?.17:.33,ar=phone?.44:.60,last=anchors.length-1;let goal=0;for(let i=0;i<last;i++){const a=(anchors[i].y-y)/H,b=(anchors[i+1].y-y)/H,g=i?go:anchors[0].y/H-.05,v=(g-a)/Math.max(.35,b-a+g-ar);goal=i+cl(v);if(v<1)break}
- if(shown<0||dt===0){shown=goal;lag.fill(y)}{const d=goal-shown;shown+=cl(d*(1-Math.exp(-dt*11)),-5*dt,5*dt);if(Math.abs(goal-shown)<.0004)shown=goal}
+ const lv=phone?.17:.33,ar=phone?.44:.60,last=anchors.length-1;let goal=0;for(let i=0;i<last;i++){const a=(anchors[i].y-y)/H,b=(anchors[i+1].y-y)/H,g=i?lv:anchors[0].y/H-.05,v=(g-a)/Math.max(.35,b-a+g-ar);goal=i+cl(v);if(v<1)break}
+ if(shown<0||dt===0){shown=goal;lag.fill(y)}{const d=goal-shown;shown+=cl(d*(1-Math.exp(-dt*12)),-5*dt,5*dt);if(Math.abs(goal-shown)<.0004)shown=goal}
  /* three followers of the scroll position, each slower than the last. How far they are behind is how far the light trails */
  [16,6.5,2.9].forEach((k,j)=>{lag[j]+=(y-lag[j])*(1-Math.exp(-dt*k));if(Math.abs(y-lag[j])<.05)lag[j]=y});const tl=(j,m)=>Math.tanh((y-lag[j])/(H*m))*H*m;
  const i=Math.min(last-1,Math.floor(shown)),p=shown-i,a=anchors[i],b=anchors[i+1];
  {const c=anchors[0],T0=ptr.f>.3&&y<H?Math.atan2(-(ptr.y-(c.y-y)),ptr.x-c.x):.80+.30*Math.sin(t*.09);let d=(T0-bead+Math.PI)%TAU;if(d<0)d+=TAU;bead+=(d-Math.PI)*(1-Math.exp(-dt*1.5))}
  attach(shapes[a.k],shapes[b.k]);let u=use(pr.pt,fb.s);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
- gl.uniform2f(u.R,W,H);gl.uniform2f(u.Pt,ptr.x,ptr.y);gl.uniform1f(u.Pf,ptr.f);gl.uniform1f(u.Px,phone?56:92);gl.uniform2f(u.Lk,ptr.lx,ptr.ly);gl.uniform3f(u.A0,a.x,a.y-y,a.s);gl.uniform3f(u.A1,b.x,b.y-y,b.s);gl.uniform2i(u.S,a.id,b.id);gl.uniform1f(u.Bd,bead);gl.uniform1f(u.Sg,.95);gl.uniform3f(u.Lg,tl(0,.10),tl(1,.22),tl(2,.42));gl.uniform1f(u.Fl,lag[0]/H);gl.uniform1f(u.Rd,phone?W*.27:Math.min(W*.15,H*.25));gl.uniform1f(u.Gl,phone?1.05:1.25);gl.uniform1f(u.P,p);gl.uniform2f(u.Ex,EX[a.k]*(i?1:1),EX[b.k]);gl.uniform1f(u.T,t);gl.uniform1f(u.I,intro);gl.uniform1f(u.D,dpr);gl.uniform1f(u.V,(phone?1.0:.95)*Math.sqrt(N/cnt)*(hf?1:.8));
+ gl.uniform2f(u.R,W,H);gl.uniform2f(u.Pt,ptr.x,ptr.y);gl.uniform1f(u.Pf,ptr.f);gl.uniform1f(u.Px,phone?56:92);gl.uniform2f(u.Lk,ptr.lx,ptr.ly);gl.uniform3f(u.A0,a.x,a.y-y,a.s);gl.uniform3f(u.A1,b.x,b.y-y,b.s);gl.uniform2i(u.S,a.id,b.id);gl.uniform1f(u.Bd,bead);gl.uniform1f(u.Sg,.95);gl.uniform3f(u.Lg,tl(0,.08),tl(1,.17),tl(2,.32));gl.uniform1f(u.Jm,go.j);gl.uniform1f(u.Fl,lag[0]/H);gl.uniform1f(u.Rd,phone?W*.27:Math.min(W*.15,H*.25));gl.uniform1f(u.Gl,phone?1.05:1.25);gl.uniform1f(u.P,p);gl.uniform2f(u.Ex,EX[a.k]*(i?1:1),EX[b.k]);gl.uniform1f(u.T,t);gl.uniform1f(u.I,intro);gl.uniform1f(u.D,dpr);gl.uniform1f(u.V,(phone?1.0:.95)*Math.sqrt(N/cnt)*(hf?1:.8));
  gl.bindVertexArray(vao);gl.drawArrays(gl.POINTS,0,cnt);gl.disable(gl.BLEND);gl.bindVertexArray(null);
  const bl=(s,d,x,z)=>{const u=use(pr.bl,d);bind(u.A,0,s.t);gl.uniform2f(u.S,x,z);gl.drawArrays(gl.TRIANGLES,0,3)};bl(fb.s,fb.a,1/fb.a.w,0);bl(fb.a,fb.b,0,1/fb.a.h);bl(fb.b,fb.c,1.2/fb.c.w,0);bl(fb.c,fb.d,0,1.2/fb.c.h);bl(fb.d,fb.c,2/fb.c.w,0);bl(fb.c,fb.d,0,2/fb.c.h);
  u=use(pr.out,null);bind(u.A,0,fb.s.t);bind(u.B,1,fb.b.t);bind(u.C,2,fb.d.t);gl.uniform1f(u.T,t);{const c=anchors[0],k=cl(1-shown*6)*intro;gl.uniform4f(u.K,c.x*dpr,(H-(c.y-y))*dpr,c.s*.60*dpr,k)}gl.drawArrays(gl.TRIANGLES,0,3)}
-function frame(n){requestAnimationFrame(frame);const raw=n-last;last=n;if(!on||!ready||document.hidden)return;cnt+=Math.round((want-cnt)*Math.min(1,.06));if(raw<250&&window.__ok){sum+=raw;if(++fr===45){if(sum/45>20.5){if(want>N*.42)want=Math.round(want*.82);else if(q>.6){q*=.84;size()}}sum=fr=0}}draw(Math.min(.05,raw/1000))}
+/* ---------- the page moves with the light. Finger, wheel and keys only say where to go. The page travels there at a limited speed, in the same frame the light is drawn, so neither can run ahead ---------- */
+const go={pos:0,to:0,v:0,set:-1,max:0,hold:null,jump:null,j:0,top:()=>H*(phone?1.3:1.25)};
+const clampY=v=>cl(v,0,go.max),aim=(v,m)=>go.to=clampY(cl(v,go.pos-H*m,go.pos+H*m));
+function glide(dt){go.max=Math.max(0,root.scrollHeight-innerHeight);const now=scrollY;
+ if(go.set<0||Math.abs(now-go.set)>2){go.pos=go.to=now;go.v=0;go.jump=null}
+ if(go.jump){const m=go.jump;m.t=Math.min(1,m.t+dt/m.d);const k=m.t,e=k*k*k*(k*(k*6-15)+10);go.pos=go.to=m.a+(clampY(m.b)-m.a)*e;go.j=m.far*Math.sin(Math.PI*k)**2;if(k===1){go.jump=null;go.v=0}}
+ else{go.j=0;const k=go.hold?13:4.6,a=go.hold?52:18.4,top=go.top(),want=top*Math.tanh((go.to-go.pos)*k/top);
+  for(let i=0;i<4;i++){go.v+=(want-go.v)*(1-Math.exp(-dt*a/4));go.pos+=go.v*dt/4}
+  if(Math.abs(go.to-go.pos)<.3&&Math.abs(go.v)<8){go.pos=go.to;go.v=0}
+  if(go.pos<0||go.pos>go.max){go.pos=clampY(go.pos);go.v=0}}
+ if(Math.abs(go.pos-now)>.05)scrollTo({top:go.pos,behavior:'instant'});go.set=scrollY}
+const drive=()=>root.classList.contains('drive');
+function leap(y){go.pos=scrollY;const b=clampY(y),n=Math.abs(b-go.pos)/H;go.hold=null;go.jump={a:go.pos,b,t:0,d:cl(n/.95,.7,2.8),far:cl((n-2.2)/2)}}
+addEventListener('wheel',e=>{if(!drive()||e.ctrlKey||!e.deltaY)return;e.preventDefault();go.jump=null;aim(go.to+e.deltaY*(e.deltaMode===1?32:e.deltaMode===2?H:1),1.1)},{passive:false});
+addEventListener('touchstart',e=>{if(!drive())return;if(e.touches.length>1){go.hold=null;return}const p=e.touches[0];go.stopped=Math.abs(go.v)>H*.25||!!go.jump;go.jump=null;go.to=go.pos;go.hold={y:p.clientY,t0:go.pos,log:[[e.timeStamp,p.clientY]]}},{passive:true});
+addEventListener('touchmove',e=>{const h=go.hold;if(!h||e.touches.length>1)return;const p=e.touches[0];go.to=clampY(h.t0+h.y-p.clientY);h.log.push([e.timeStamp,p.clientY]);if(h.log.length>12)h.log.shift()},{passive:true});
+for(const n of['touchend','touchcancel'])addEventListener(n,e=>{const h=go.hold;go.hold=null;if(!h||!drive())return;const l=h.log.filter(q=>e.timeStamp-q[0]<90);if(l.length>1){const a=l[0],b=l[l.length-1],v=(a[1]-b[1])/Math.max(8,b[0]-a[0])*1000;if(Math.abs(v)>60)go.to+=v*.38}aim(go.to,1.5);if(go.stopped&&e.cancelable&&Math.abs(h.log[h.log.length-1][1]-h.y)<8)e.preventDefault()},{passive:false});
+addEventListener('keydown',e=>{if(!drive()||e.altKey||e.ctrlKey||e.metaKey||e.defaultPrevented)return;const f=e.target.closest('a,button,video'),k=e.key,s={ArrowDown:.14,ArrowUp:-.14,PageDown:.85,PageUp:-.85}[k]||(k===' '&&!f?(e.shiftKey?-.85:.85):0);if(k==='Home')leap(0);else if(k==='End')leap(go.max);else if(s){go.jump=null;aim(go.to+s*H,1.5)}else return;e.preventDefault()});
+document.addEventListener('click',e=>{const a=e.target.closest('a[href^="#"]');if(!a||!drive()||e.metaKey||e.ctrlKey)return;const id=a.getAttribute('href').slice(1),el=id==='top'?document.body:document.getElementById(id);if(!el)return;e.preventDefault();leap(id==='top'?0:el.getBoundingClientRect().top+scrollY-(parseFloat(getComputedStyle(el).scrollMarginTop)||0));history.replaceState(null,'','#'+id);if(id!=='top'){el.tabIndex=-1;el.style.outline='none';el.focus({preventScroll:true})}});
+let beat=1/60,step=0;
+function frame(n){requestAnimationFrame(frame);const raw=n-last;last=n;if(!on||!ready||document.hidden)return;cnt+=Math.round((want-cnt)*Math.min(1,.06));if(raw<250&&window.__ok){sum+=raw;if(++fr===30){if(sum/30>19.5){step++;if((step&1||q<=.6)&&want>N*.38)want=Math.round(want*.8);else if(q>.6){q*=.86;size()}}sum=fr=0}}
+ beat+=(cl(raw/1000,.004,.05)-beat)*.2;if(drive())glide(beat);draw(beat)}
 const at=(x,z)=>{ptr.x=x;ptr.y=z;ptr.tx=x/W*2-1;ptr.ty=z/H*2-1};
 addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){at(e.clientX,e.clientY);ptr.to=1}},{passive:true});document.addEventListener('pointerleave',()=>ptr.to=0);
 for(const n of['touchstart','touchmove'])addEventListener(n,e=>{const p=e.touches[0];at(p.clientX,p.clientY);ptr.to=1},{passive:true});for(const n of['touchend','touchcancel'])addEventListener(n,()=>{ptr.to=0;ptr.tx=ptr.ty=0},{passive:true});
-const btn=$('#still');function set(v){on=v&&!!gl;root.classList.toggle('still',!on);if(btn)btn.textContent=on?'Turn animation off':'Turn animation on'}btn&&(btn.onclick=()=>set(!on));
+const btn=$('#still');function set(v){on=v&&!!gl;root.classList.toggle('still',!on);root.classList.toggle('drive',on&&!calm);go.set=-1;if(btn)btn.textContent=on?'Turn animation off':'Turn animation on'}btn&&(btn.onclick=()=>set(!on));
 async function boot(){if(!gl){set(false);btn&&btn.remove();return}hf=!!(gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float'));pr={pt:prog(VS,PF),bl:prog(QV,BF),out:prog(QV,OF)};vao=gl.createVertexArray();const rd=new Uint16Array(N*4);for(let i=0;i<rd.length;i++)rd[i]=R()*65535;rb=gl.createBuffer();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,rb);gl.bufferData(gl.ARRAY_BUFFER,rd,gl.STATIC_DRAW);gl.enableVertexAttribArray(4);gl.vertexAttribPointer(4,4,gl.UNSIGNED_SHORT,true,0,0);gl.bindVertexArray(null);
  shapes.sun=await make(sun());shapes.drone=shapes.sun;for(const k of['fish','layers','pages','form','coin','galaxy','face'])shapes[k]=shapes.drone;size();ready=true;set(true);requestAnimationFrame(n=>{last=n;requestAnimationFrame(frame)});
  const wait=()=>new Promise(r=>setTimeout(r,calm?0:60)),later=async(k,f)=>{await wait();shapes[k]=await make(await f());cur=[null,null]};if(!calm)await new Promise(r=>setTimeout(r,scrollY>innerHeight?0:300));
  for(const[k,f]of Object.entries({drone,fish,layers,pages,form,coin}))await later(k,f);const im=new Image();im.crossOrigin='anonymous';im.src=cv.dataset.face;try{await im.decode();await later('face',()=>face(im))}catch(e){}await later('galaxy',galaxy);
  if(calm){intro=1;t=3;draw(0);set(false);root.classList.add('frozen');addEventListener('scroll',()=>draw(0),{passive:true})}
  let mt=0;new ResizeObserver(()=>{clearTimeout(mt);mt=setTimeout(place,80)}).observe(document.body);addEventListener('resize',()=>{if(root.clientWidth!==W||Math.abs(cv.offsetHeight-H)>4)size()});window.__ok=true;window.__ms=performance.now()}
-document.fonts.ready.then(boot);window.__s={draw,place,at,ptr,set I(v){intro=v},get shown(){return shown},set shown(v){shown=v},get t(){return t}};
+document.fonts.ready.then(boot);window.__s={draw,glide,go,place,at,ptr,set I(v){intro=v},get shown(){return shown},set shown(v){shown=v},get t(){return t}};
 /* videos play only while you can see them */
 const io=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting&&!calm?e.target.play().catch(()=>{}):e.target.pause()),{threshold:.25});$$('video').forEach(v=>io.observe(v));
 const cp=$('#copy');cp&&(cp.onclick=async()=>{try{await navigator.clipboard.writeText('yashchauhan2905@gmail.com');cp.textContent='Copied'}catch(e){const g=getSelection(),a=document.createRange();a.selectNodeContents($('.mail'));g.removeAllRanges();g.addRange(a);cp.textContent='Selected, now copy it'}setTimeout(()=>cp.textContent='Copy my email',2200)});
