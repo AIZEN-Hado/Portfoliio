@@ -1,412 +1,80 @@
 <!DOCTYPE html>
-<html lang="en" class="no-js">
+<html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Yashsingh Chauhan — AI engineer</title>
-  <meta name="description" content="Yashsingh Chauhan is an AI engineer working on LLM agents, retrieval and fine-tuning. Six projects across AI systems, sensor fusion and backend engineering.">
-  <meta name="theme-color" content="#E9EBF0">
-  <meta property="og:type" content="website">
-  <meta property="og:title" content="Yashsingh Chauhan — AI engineer">
-  <meta property="og:description" content="I build AI systems, then measure whether they work.">
-  <meta property="og:image" content="https://portfoliio-jet.vercel.app/assets/og.png">
-  <meta name="twitter:card" content="summary_large_image">
-  <link rel="preload" href="fonts/bricolage-grotesque-latin-wdth.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="fonts/newsreader-latin-opsz.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="icon" type="image/png" sizes="96x96" href="assets/icon-96.png">
-  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
-  <link rel="apple-touch-icon" href="assets/icon-180.png">
-  <link rel="stylesheet" href="css/site.css">
-  <link rel="stylesheet" href="css/home.css">
-  <script>
-    // Night is decided before the first paint, so the page never flashes white. js/ambience.js keeps it up to date.
-    (function (r, d, q) { r.className = 'js'; var h = d.getHours() + d.getMinutes() / 60; if (q ? q[1] === 'night' : h >= 19.5 || h < 5.2) r.setAttribute('data-night', ''); })(document.documentElement, new Date(), /[?&]time=(morning|afternoon|evening|night)/.exec(location.search));
-  </script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yashsingh Chauhan, AI engineer</title>
+<link rel="canonical" href="https://yashsinghchauhan.fizzmoth.dev/">
+<meta name="theme-color" content="#000000">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://yashsinghchauhan.fizzmoth.dev/">
+<meta property="og:title" content="Yashsingh Chauhan, AI engineer">
+<meta property="og:description" content="I build AI systems, then measure whether they work.">
+<meta property="og:image" content="https://yashsinghchauhan.fizzmoth.dev/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" sizes="96x96" href="assets/icon-96.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<meta name="description" content="Yashsingh Chauhan, AI engineer in Pune. I build AI systems, then measure whether they work.">
+<style>
+@font-face{font-family:Archivo;src:url(fonts/archivo-latin-wdth-normal.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap}
+:root{color-scheme:dark;--soft:#b6b3b1;--line:#ffffff26;--g:clamp(20px,4.4vw,84px)}
+*{box-sizing:border-box;min-width:0}html{background:#000;scroll-behavior:smooth}
+body{margin:0;color:#f6f4f1;font:18px/1.5 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,p,dl,dd,ul,figure{margin:0;padding:0;font-weight:400}
+a{color:inherit;text-underline-offset:.26em;text-decoration-thickness:1px;text-decoration-color:#8d8a88;transition:text-decoration-color .2s}a:hover{text-decoration-color:#fff}button{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0}:focus-visible{outline:2px solid #fff;outline-offset:4px}
+.skip{position:fixed;left:-999px;z-index:9}.skip:focus{left:12px;top:12px;background:#fff;color:#000;padding:10px 14px}
+#light{position:fixed;inset:0 0 auto;width:100%;height:100lvh;z-index:-1;display:block}.still:not(.frozen) #light{visibility:hidden}
+nav{position:fixed;z-index:5;inset:0 0 auto;display:flex;align-items:center;gap:clamp(16px,2.2vw,32px);padding:14px var(--g);font-weight:500}nav::before{content:'';position:absolute;inset:0 0 -30px;background:linear-gradient(#000 30%,#000c 60%,#0000);z-index:-1;pointer-events:none}nav a{text-decoration:none;padding:10px 0}nav a:first-child{margin-right:auto;font-weight:600}nav a:hover{text-decoration:underline}
+.pill{display:inline-flex;align-items:center;min-height:50px;padding:0 24px;border-radius:99px;background:#f6f4f1;color:#000;font-weight:600;text-decoration:none;transition:background .2s,transform .25s}.pill:hover{background:#fff}.pill:active{transform:scale(.97)}.go{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;margin-top:28px}.go a:not(.pill){padding:11px 0;font-weight:500}
+#top{position:relative;height:100svh;min-height:560px;display:flex;flex-direction:column;justify-content:flex-end;padding:0 var(--g) clamp(22px,4.4vh,44px)}#top .obj{position:absolute;inset:3svh 0 25svh;pointer-events:none}#top::after{content:'';position:absolute;inset:52% 0 0;background:linear-gradient(#0000,#00000094 40%,#00000094 78%,#0000);z-index:0;pointer-events:none}#top>*:not(.obj){position:relative;z-index:1}
+h1{font-weight:600;font-size:min(10.95vw,212px);line-height:.84;letter-spacing:-.052em;white-space:nowrap;margin-left:-.045em}
+.under{display:flex;justify-content:space-between;align-items:center;gap:20px 40px;margin-top:clamp(18px,3.4vh,34px)}.lead{font-size:clamp(20px,1.9vw,30px);line-height:1.22;letter-spacing:-.022em;font-weight:500;text-wrap:balance}.under .go{margin:0;flex:none}
+:root{--w:min(1360px,100vw - 2*var(--g));--c:clamp(28px,5vw,88px)}
+.pj,#about{width:var(--w);margin-inline:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:var(--c)}.way{height:60svh}#top+main::before{content:'';display:block;height:30svh}
+.obj{pointer-events:none}.pj .obj{grid-column:2;grid-row:1;height:min(84svh,780px)}.pj .tx{grid-column:1;grid-row:1;align-self:center}.pj .desc{grid-column:1;grid-row:2}.pj .pic{grid-column:2;grid-row:2}
+.pj.l .obj,.pj.l .pic{grid-column:1}.pj.l .tx,.pj.l .desc{grid-column:2}
+.pj h2,.sec h2{font-size:clamp(46px,5.5vw,92px);line-height:.94;letter-spacing:-.05em;font-weight:600}.what{font-size:clamp(21px,1.95vw,31px);line-height:1.22;letter-spacing:-.022em;font-weight:500;margin-top:18px;max-width:18em;text-wrap:balance}
+.pic img,.pic video{width:100%;height:auto;aspect-ratio:16/10;object-fit:cover;display:block;border-radius:12px;box-shadow:0 0 0 1px #ffffff24}.facts{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;margin-top:22px}.facts dt{color:var(--soft);font-size:16px}.facts dd{font-size:clamp(19px,1.5vw,24px);line-height:1.18;letter-spacing:-.024em;font-weight:600;margin-top:2px}
+.desc h3{margin:0;font-size:18px;font-weight:600}.desc h3+p{color:#d3d0cd;margin-top:4px;text-wrap:pretty}.desc p+h3{margin-top:20px}.desc h3:first-child{margin-top:-5px}.note{color:var(--soft);font-size:15px;margin-top:16px}
+.sec{width:var(--w);margin-inline:auto}#also{padding-block:0 clamp(70px,22vh,220px)}.rows,#also h2{position:relative}.rows{margin-top:clamp(24px,5vh,48px)}.rows a{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2px var(--c);padding:22px 0;border-top:1px solid var(--line);text-decoration:none;align-items:baseline}.rows a:last-child{border-bottom:1px solid var(--line)}.rows b{font-weight:600;font-size:clamp(23px,2.3vw,38px);letter-spacing:-.036em;line-height:1.12;transition:color .2s}.rows a:hover b{color:#ff705a}.rows span{color:#cfccc9}
+#about{padding:0;align-items:center}#about .obj{grid-column:1;grid-row:1;height:min(88svh,820px)}#about .tx{grid-column:2;grid-row:1}#about .lead{margin-top:20px;font-size:clamp(22px,2.1vw,34px)}.sk{margin-top:30px;display:grid;grid-template-columns:1fr 1fr;gap:20px 34px}.sk b{font-weight:600;display:block}.sk span{color:#cfccc9}
+#contact{position:relative;min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;padding:0 var(--g) clamp(24px,5vh,48px);margin-top:44svh}#contact .obj{position:absolute;inset:0}#contact::before{content:'';position:absolute;inset:45% 0 0;background:linear-gradient(#0000,#000000c4 55%,#000000e0);z-index:0}#contact>*:not(.obj){position:relative}#contact .mail{font-size:min(6.9vw,138px);font-weight:600;letter-spacing:-.05em;line-height:1;text-decoration:none;width:fit-content;margin-left:-.03em}#contact .mail:hover{text-decoration:underline;text-decoration-thickness:3px}#contact .lead{margin-bottom:16px}#still{margin-left:auto;color:var(--soft);padding:10px 0}#still:hover{color:#fff}
+@media(max-width:900px){body{font-size:17px}nav{padding-block:8px;font-size:16px}#top::after{inset:48% 0 0}h1{font-size:20.4vw;white-space:normal;line-height:.85}.under{display:block}.lead{font-size:21px}.under .go{margin-top:18px}
+.pj,#about{display:flex;flex-direction:column}.way{height:50svh}.pj .obj,#about .obj{height:50svh;margin-inline:calc(var(--g)*-1)}#top .obj{inset:6svh 0 40svh}.pj h2,.sec h2{font-size:14vw}.what{margin-top:10px;font-size:22px;max-width:none}.go{margin-top:20px}.pj .pic{order:3;margin-top:38px}.pj .desc{order:4;margin-top:34px}.desc h3{font-size:17px}.facts{margin-top:16px;gap:0 16px}.facts dd{font-size:19px}.pj .tx,.pj .desc,.pj .pic,#about .tx,#about .obj{align-self:stretch}#about{align-items:stretch}#contact .mail{font-size:6.8vw}.rows a{grid-template-columns:1fr;padding:17px 0}.sk{gap:18px 20px;font-size:16px}#contact{min-height:92svh}#contact .go{gap:6px 20px}#still{margin-left:0}}
+.tx,.facts,.desc,#also{position:relative;z-index:0}.tx::before,.facts::before,.desc::before,.rows::before,#also h2::before{content:'';position:absolute;inset:-8px -16px;background:#000000b8;filter:blur(32px);z-index:-1;pointer-events:none}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+@media(max-height:520px) and (orientation:landscape){h1{font-size:10.95vw;white-space:nowrap}#top{min-height:0}#top .obj{inset:0 0 30svh}.under{display:flex}.under .go{margin-top:0}.pj .obj,#about .obj{height:88svh}}
+</style>
 </head>
 <body>
-  <a class="skip" href="#work">Skip to the work</a>
+<a class="skip" href="#athenaaero">Skip to the projects</a>
+<canvas id="light" data-face="media/face.png" aria-hidden="true"></canvas>
+<nav aria-label="Main"><a href="#top">Yash</a><a href="#athenaaero">Work</a><a href="#about">About</a><a href="#contact">Contact</a></nav>
+<header id="top"><div class="obj" id="sun" data-w="1.62" aria-hidden="true"></div><h1>Yashsingh Chauhan</h1><div class="under"><p class="lead">I build AI systems, then measure whether they work.</p><p class="go"><a class="pill" href="#athenaaero">See my work</a><a href="#contact">Get in touch</a></p></div></header>
+<main><section class="pj r" id="athenaaero"><div class="obj" data-w="2.8" data-fit="1" aria-hidden="true"></div><div class="tx"><h2>AthenaAero</h2><p class="what">Works out where a drone is, even when its sensors disagree.</p><p class="go"><a class="pill" href="https://athenaaero.fizzmoth.dev/monitor">Open the live site</a><a href="https://github.com/AIZEN-Hado/AthenaAero">See the code</a></p></div>
+<div class="desc"><h3>The problem</h3><p>A small drone looks different to every sensor. Radar sees far but is noisy. LiDAR is precise but thins out with distance. A camera knows the direction, not how far. And each one runs on its own clock.</p><h3>What I built</h3><p>A tracking system that updates one 3D position the moment any sensor reports, using that reading’s own timestamp. A monitor then shows every confirmed track on a map around the site.</p><h3>What came out of it</h3><p>On two minutes of flight it was never tuned on, it placed the drone within 2 metres 83.9% of the time. LiDAR alone managed 43.1%.</p><h3>Built with</h3><p>Python, PyTorch, NumPy, SciPy, RF-DETR, ONNX Runtime, TensorRT</p><p class="note">Flight data: MMAUD, Yuan et al., ICRA 2024, CC BY-NC-SA 4.0.</p></div><div class="pic"><video src="media/athena.mp4" poster="media/athena.jpg" muted loop playsinline preload="none" width="1152" height="720" aria-label="AthenaAero in use"></video><dl class="facts"><div><dt>All three sensors</dt><dd>83.9% covered</dd></div><div><dt>LiDAR alone</dt><dd>43.1% covered</dd></div></dl></div></section>
+<div class="way" aria-hidden="true"></div>
+<section class="pj l" id="fisherman"><div class="obj" data-w="2.35" data-fit=".96" aria-hidden="true"></div><div class="tx"><h2>Fisherman</h2><p class="what">Catches an AI agent that says it did something but didn’t.</p><p class="go"><a class="pill" href="https://fisherman.fizzmoth.dev/">Open the live site</a><a href="https://github.com/AIZEN-Hado/Fisherman">See the code</a></p></div>
+<div class="desc"><h3>The problem</h3><p>Change a prompt, a model or a tool, and an agent can break without any error. It still sounds confident. One test run proves little, because the answer changes every time.</p><h3>What I built</h3><p>A check that runs before a release. It replays the same tests on the old and new version, several times each, looks at what really happened, and works out whether a drop is real or just luck. If it’s real, the release stops.</p><h3>What came out of it</h3><p>In a shop test, a broken refund tool cut successful runs from 53 to 18 out of 108, while the agent kept telling customers their refund was done. Fisherman blocked it, and let an unchanged version through.</p><h3>Built with</h3><p>Python, OpenTelemetry, SQLite, LiteLLM, FastAPI, GitHub Actions</p></div><div class="pic"><img src="media/fisherman.jpg" width="1152" height="720" alt="Fisherman on screen" loading="lazy"><dl class="facts"><div><dt>Tested on</dt><dd>36 test cases</dd></div><div><dt>Broken refund tool</dt><dd>Caught and blocked</dd></div></dl></div></section>
+<div class="way" aria-hidden="true"></div>
+<section class="pj r" id="everything"><div class="obj" data-w="2.95" data-fit="1" aria-hidden="true"></div><div class="tx"><h2>Everything</h2><p class="what">An undo button for everything your AI tools change.</p><p class="go"><a class="pill" href="https://everything.fizzmoth.dev/">Open the live site</a></p></div>
+<div class="desc"><h3>The problem</h3><p>AI tools rewrite a lot of code in a minute. It gets hard to see what moved, and harder to undo it.</p><h3>What I built</h3><p>A small workspace that runs on your own computer, next to the tools you already use. You save named versions as you go, compare any two copies of a file, and check a change before you keep it. It works with Claude Code and VS Code.</p><h3>Where it stands</h3><p>Bringing back an older version opens it in a new folder, so today’s work is never overwritten. It’s an early preview.</p><h3>Built with</h3><p>Local web app, Claude Code mod, VS Code extension</p></div><div class="pic"><img src="media/everything.jpg" width="1152" height="720" alt="Everything on screen" loading="lazy"><dl class="facts"><div><dt>Runs</dt><dd>On your own computer</dd></div><div><dt>Stage</dt><dd>Early preview</dd></div></dl></div></section>
+<div class="way" aria-hidden="true"></div>
+<section class="pj l" id="policypilot"><div class="obj" data-w="2.5" data-fit="1" aria-hidden="true"></div><div class="tx"><h2>PolicyPilot</h2><p class="what">Reads insurance papers and shows where every value came from.</p><p class="go"><a class="pill" href="https://policypilot.fizzmoth.dev/demo#review">Open the live site</a><a href="https://github.com/AIZEN-Hado/policyPilotAI">See the code</a></p></div>
+<div class="desc"><h3>The problem</h3><p>Checking a claim means hunting for names, dates and limits across a stack of PDFs, and noticing when two of them disagree.</p><h3>What I built</h3><p>A review workspace that reads six key fields from the papers and links each one to the exact page and spot it came from. Scanned pages work too, and they carry a warning.</p><h3>What’s different</h3><p>When two papers disagree, it doesn’t guess. Both values are shown and a person decides. Every claim in the demo is made up, so no real patient data is used.</p><h3>Built with</h3><p>FastAPI, PostgreSQL, Cloudflare D1, Poppler, Tesseract, Docker</p></div><div class="pic"><video src="media/policy.mp4" poster="media/policy.jpg" muted loop playsinline preload="none" width="1152" height="720" aria-label="PolicyPilot in use"></video><dl class="facts"><div><dt>Every value</dt><dd>Linked to its page</dd></div><div><dt>When papers disagree</dt><dd>A person decides</dd></div></dl></div></section>
+<div class="way" aria-hidden="true"></div>
+<section class="pj r" id="lazyform"><div class="obj" data-w="2" data-fit=".96" aria-hidden="true"></div><div class="tx"><h2>LazyForm</h2><p class="what">Fills in job applications from details you save once.</p><p class="go"><a class="pill" href="https://lazyform.fizzmoth.dev">Open the live site</a><a href="https://github.com/AIZEN-Hado/LazyForm">See the code</a></p></div>
+<div class="desc"><h3>The problem</h3><p>Every job site asks for the same things, worded and laid out differently each time.</p><h3>What I built</h3><p>A Chrome extension that works out what each question is really asking and fills it in from your saved details. A small model on your own computer double-checks every match.</p><h3>What came out of it</h3><p>On 1,664 real application questions, wrong answers fell from 8.7% in the first version to 1.7%. When it isn’t sure, it leaves the question to you, and it never presses submit.</p><h3>Built with</h3><p>JavaScript, Chrome Manifest V3, Playwright</p></div><div class="pic"><video src="media/lazy-form.mp4" poster="media/lazy-form.jpg" muted loop playsinline preload="none" width="1152" height="720" aria-label="LazyForm in use"></video><dl class="facts"><div><dt>Tested on</dt><dd>1,664 real questions</dd></div><div><dt>Wrong answers</dt><dd>8.7% down to 1.7%</dd></div></dl></div></section>
+<div class="way" aria-hidden="true"></div>
+<section class="pj l" id="clearback"><div class="obj" data-w="2.2" data-fit=".94" aria-hidden="true"></div><div class="tx"><h2>Clearback</h2><p class="what">Shows the exact cashback before you pay, then pays it on time.</p><p class="go"><a class="pill" href="https://clearback.fizzmoth.dev/demo">Open the live site</a><a href="https://github.com/AIZEN-Hado/ClearBack">See the code</a></p></div>
+<div class="desc"><h3>The problem</h3><p>“Up to 10% cashback” hides its conditions until after you’ve paid.</p><h3>What I built</h3><p>A checkout widget that works out the real rupees for this cart and this card, and shows every condition as a tick or a cross. The amount is locked before you pay.</p><h3>What’s different</h3><p>The cashback is sent through Razorpay by a set date. If it’s late, a bonus is added without you asking. Money is counted in whole paise, so nothing is lost to rounding.</p><h3>Built with</h3><p>TypeScript, React, Convex, Cloudflare Workers, Razorpay</p></div><div class="pic"><img src="media/clearback.jpg" width="1152" height="720" alt="Clearback on screen" loading="lazy"><dl class="facts"><div><dt>On an ₹898 order</dt><dd>₹89.80 back</dd></div><div><dt>If it’s late</dt><dd>You get a bonus</dd></div></dl></div></section>
+<div class="way" aria-hidden="true"></div>
 
-  <!-- The background: the time of day, the season and the festivals, from js/ambience.js and js/weather.js. -->
-  <div class="sky" aria-hidden="true"></div>
-  <canvas id="aurora" class="aurora" aria-hidden="true"></canvas>
-  <canvas id="ambience" class="ambience" aria-hidden="true"></canvas>
-
-  <!-- The figure: drawn by js/scene.js. Decorative, so hidden from assistive tech. -->
-  <canvas id="figure" class="figure" aria-hidden="true"></canvas>
-
-  <header class="nav" id="nav">
-    <a class="nav__mark" href="#top">Yashsingh Chauhan</a>
-    <nav class="nav__links" aria-label="Sections">
-      <a href="#work">Work</a>
-      <a href="#skills">Skills</a>
-      <a href="#about">About</a>
-      <a href="#contact" class="nav__contact">Contact</a>
-    </nav>
-    <span class="nav__progress" id="progress" aria-hidden="true"></span>
-  </header>
-
-  <!-- Each [data-stop] names the shape the figure takes while that part of the page is being read;
-       the .slot inside it is the free space the figure fits itself to. -->
-  <main>
-    <!-- ========================== INTRODUCTION ========================== -->
-    <section class="hero" id="top">
-      <canvas class="hero__bg" id="herobg" data-pane="clouds" aria-hidden="true"></canvas>
-      <div class="hero__text">
-        <h1 class="hero__name" aria-label="Yashsingh Chauhan"><span class="line"><span>Yashsingh</span></span><span class="line"><span>Chauhan</span></span></h1>
-        <p class="hero__lead">I build AI systems, then measure whether they work.</p>
-        <p class="hero__p">I’m an AI engineer. I take language-model systems out of the notebook and into production, then measure what they do. I graduated in computer science from VIT Bhopal in 2026.</p>
-        <p class="hero__actions">
-          <a class="btn roll" href="#work" data-label="See the work"><span>See the work</span></a>
-          <a class="link" href="mailto:yashchauhan2905@gmail.com">Email me</a>
-        </p>
-      </div>
-      <figure class="portrait" id="portrait">
-        <img src="assets/portrait.webp" width="1000" height="1250" alt="Portrait of Yashsingh Chauhan, smiling, in a dark collared shirt" decoding="async" fetchpriority="high">
-      </figure>
-      <canvas class="ground" id="ground1" data-pane="g1" aria-hidden="true"></canvas>
-    </section>
-
-    <!-- ========================== WORK ========================== -->
-    <section class="work" id="work" data-nav="work">
-      <span id="projects" class="anchor"></span>
-      <div class="wrap work__head" data-stop="grid">
-        <div class="work__text">
-          <h2 class="h2">Selected work</h2>
-          <p class="work__lede">Six projects: three AI systems, two backends and a browser extension. The drawing keeps up with you and turns into whichever one you’re reading.</p>
-          <ol class="index" id="index">
-            <li><a href="#p-policypilot" data-shape="doc"><b>PolicyPilot AI</b><span>Insurance claim decisions</span><i>2025</i></a></li>
-            <li><a href="#p-fisherman" data-shape="fish"><b>Fisherman</b><span>Regression gate for AI agents</span><i>2026</i></a></li>
-            <li><a href="#p-athenaaero" data-shape="radar"><b>AthenaAero</b><span>3D tracking from three sensors</span><i>2026</i></a></li>
-            <li><a href="#p-upimesh" data-shape="mesh"><b>Offline UPI Mesh</b><span>Payments without a network</span><i>2026</i></a></li>
-            <li><a href="#p-loadbalancer" data-shape="balancer"><b>Dispatch Load Balancer</b><span>Priority-aware fleet allocation</span><i>2026</i></a></li>
-            <li><a href="#p-lazyform" data-shape="form"><b>LazyForm</b><span>Autofill for job portals</span><i>2026</i></a></li>
-          </ol>
-          <p class="work__also">Also live: <a href="https://everything.fizzmoth.dev/" target="_blank" rel="noopener">Everything</a></p>
-        </div>
-        <div class="work__fig" aria-hidden="true"><div class="slot"><div class="slot__space"></div></div></div>
-      </div>
-
-      <ol class="projects" id="rows">
-
-        <li class="proj" id="p-policypilot" data-stop="doc">
-          <div class="wrap proj__grid">
-            <div class="proj__fig" aria-hidden="true"><div class="slot"><div class="slot__space"></div><p class="slot__cap">Drawn as a policy document, with the deciding clause picked out and checked.</p></div></div>
-            <div class="proj__text">
-              <p class="proj__meta"><span class="proj__year">2025</span> <span>Enterprise insurance claims decision platform. AI systems engineer.</span></p>
-              <h3 class="proj__title">PolicyPilot AI</h3>
-              <p class="proj__line">Insurance claim reviews cut from hours to seconds at 95%+ decision consistency.</p>
-              <dl class="ledger">
-              <div><dt>Review time</dt><dd>Hours to seconds</dd></div>
-              <div><dt>Decision consistency</dt><dd>95%+</dd></div>
-              <div><dt>Documents indexed</dt><dd>100,000+</dd></div>
-              </dl>
-              <p class="proj__actions">
-                <button class="btn roll proj__open" type="button" aria-expanded="false" aria-controls="case-0" data-label="Read the case" data-label-open="Close the case"><span>Read the case</span></button>
-              <a href="https://policypilot.fizzmoth.dev/" target="_blank" rel="noopener">Live demo (sign-in)</a>
-              <a href="docs/policypilot.html">Read the docs</a>
-              </p>
-              <div class="proj__case" id="case-0"><div class="proj__clip">
-                <h4>Problem</h4>
-                <p>Claim reviews took hours of manual reading across 10,000+ policy clauses, and coverage decisions varied from person to person.</p>
-                <h4>Approach</h4>
-                <p>An adjudication platform that combines RAG, knowledge graphs, rule engines and multi-agent workflows, with a document pipeline for OCR, clause extraction and semantic indexing across 100,000+ documents.</p>
-                <h4>Result</h4>
-                <p>Review time went from hours to seconds at 95%+ decision consistency, with real-time clause retrieval at scale.</p>
-                <p class="case__stack">Built with FastAPI, LangGraph, FAISS, Ollama and Llama, RAG, knowledge graphs, multi-agent workflows.</p>
-              </div></div>
-            </div>
-          </div>
-        </li>
-
-        <li class="proj" id="p-fisherman" data-stop="fish">
-          <div class="wrap proj__grid">
-            <div class="proj__fig" aria-hidden="true"><div class="slot"><div class="slot__space"></div><p class="slot__cap">Drawn as a fish, and the hook that is after it.</p></div></div>
-            <div class="proj__text">
-              <p class="proj__meta"><span class="proj__year">2026</span> <span>Regression gate for AI agents. Creator and maintainer.</span></p>
-              <h3 class="proj__title">Fisherman</h3>
-              <p class="proj__line">CI for LLM agents. It tells a real regression from noise before you merge.</p>
-              <dl class="ledger">
-              <div><dt>Verdict</dt><dd>McNemar’s exact test</dd></div>
-              <div><dt>On a regression</dt><dd>Exits 2, blocks the merge</dd></div>
-              <div><dt>Offline test suite</dt><dd>359 tests, no API keys</dd></div>
-              </dl>
-              <p class="proj__actions">
-                <button class="btn roll proj__open" type="button" aria-expanded="false" aria-controls="case-1" data-label="Read the case" data-label-open="Close the case"><span>Read the case</span></button>
-              <a href="https://fisherman.fizzmoth.dev/" target="_blank" rel="noopener">Live demo</a>
-              <a href="https://github.com/AIZEN-Hado/Fisherman" target="_blank" rel="noopener">Source on GitHub</a>
-              </p>
-              <div class="proj__case" id="case-1"><div class="proj__clip">
-                <h4>Problem</h4>
-                <p>Agents break silently. Changing a prompt, swapping a model or editing a tool can shift behaviour, and unit tests can’t say whether things got worse because agent behaviour is probabilistic and multi-turn.</p>
-                <h4>Approach</h4>
-                <p>Replay the same eval suite on the old and new version, then let statistics decide. McNemar’s exact test sets the verdict and a paired bootstrap reports the effect size. Cases mix deterministic rules with an LLM judge that is itself scored against a human-labelled set. Simulated users with hidden goals, including adversarial ones, test multi-turn behaviour.</p>
-                <h4>Result</h4>
-                <p>A merge gate that exits 2 on a significant regression, runs in GitHub Actions and works with any LiteLLM provider. Runs are traced with OpenTelemetry into SQLite, a read-only dashboard computes the same verdict as CI, and an offline suite of 359 tests needs no API keys.</p>
-                <p class="case__stack">Built with Python, OpenTelemetry, SQLite, LiteLLM, FastAPI, McNemar and bootstrap statistics, GitHub Actions.</p>
-              </div></div>
-            </div>
-          </div>
-        </li>
-
-        <li class="proj" id="p-athenaaero" data-stop="radar">
-          <div class="wrap proj__grid">
-            <div class="proj__fig" aria-hidden="true"><div class="slot"><div class="slot__space"></div><p class="slot__cap">Drawn as radar range rings, with one clean track fused from scattered detections.</p></div></div>
-            <div class="proj__text">
-              <p class="proj__meta"><span class="proj__year">2026</span> <span>3D perception and sensor fusion.</span></p>
-              <h3 class="proj__title">AthenaAero</h3>
-              <p class="proj__line">LiDAR, mmWave radar and a fisheye camera track a recorded drone flight on three different clocks.</p>
-              <dl class="ledger">
-              <div><dt>Coverage within 2 m</dt><dd>83.9%</dd></div>
-              <div><dt>Matched-position RMSE</dt><dd>0.761 m</dd></div>
-              <div><dt>Tracker p99</dt><dd>12.04 ms to 6.15 ms</dd></div>
-              </dl>
-              <p class="proj__actions">
-                <button class="btn roll proj__open" type="button" aria-expanded="false" aria-controls="case-2" data-label="Read the case" data-label-open="Close the case"><span>Read the case</span></button>
-              <a href="https://athenaaero.fizzmoth.dev/" target="_blank" rel="noopener">Live flight replay</a>
-              <a href="docs/athenaaero.html">Technical notes</a>
-              <a href="https://github.com/AIZEN-Hado/AthenaAero" target="_blank" rel="noopener">Source on GitHub</a>
-              </p>
-              <div class="proj__case" id="case-2"><div class="proj__clip">
-                <h4>Problem</h4>
-                <p>The three sensors report different measurements at different times. The tracker has to place them on the same clock and estimate one trajectory through clutter and missed detections.</p>
-                <h4>Approach</h4>
-                <p>I calibrated the sensors against Leica ground truth and used an asynchronous extended Kalman filter to update position and velocity. I evaluated six sensor combinations on the remaining 70% of the Mavic3 recording.</p>
-                <h4>Result</h4>
-                <p>Three-sensor fusion reached 83.9% coverage within 2 m and 0.761 m matched-position RMSE in the showcased run. In a separate two-core benchmark, batched Jacobians cut tracker p99 from 12.04 ms to 6.15 ms.</p>
-                <p class="case__stack">Built with Python, PyTorch, NumPy, SciPy, RF-DETR, ONNX Runtime, TensorRT and Rerun. The browser replay runs on Cloudflare Workers.</p>
-              </div></div>
-            </div>
-          </div>
-        </li>
-
-        <li class="proj" id="p-upimesh" data-stop="mesh">
-          <div class="wrap proj__grid">
-            <div class="proj__fig" aria-hidden="true"><div class="slot"><div class="slot__space"></div><p class="slot__cap">Drawn as five phones passing a payment from hand to hand.</p></div></div>
-            <div class="proj__text">
-              <p class="proj__meta"><span class="proj__year">2026</span> <span>Secure offline payment simulation over mesh networking. Backend engineer.</span></p>
-              <h3 class="proj__title"><span class="line">Offline</span> <span class="line">UPI Mesh</span></h3>
-              <p class="proj__line">Payments that survive losing the network: encrypted packets hop device to device until one reaches the internet.</p>
-              <dl class="ledger">
-              <div><dt>Encryption</dt><dd>RSA and AES-GCM</dd></div>
-              <div><dt>Travels by</dt><dd>Gossip, in TTL-bound packets</dd></div>
-              <div><dt>Settles through</dt><dd>A bridge device with internet</dd></div>
-              </dl>
-              <p class="proj__actions">
-                <button class="btn roll proj__open" type="button" aria-expanded="false" aria-controls="case-3" data-label="Read the case" data-label-open="Close the case"><span>Read the case</span></button>
-              <a href="docs/upimesh.html">Read the docs</a>
-              <a href="https://github.com/AIZEN-Hado/Offline_upi" target="_blank" rel="noopener">Source on GitHub</a>
-              </p>
-              <div class="proj__case" id="case-3"><div class="proj__clip">
-                <h4>Problem</h4>
-                <p>Digital payments fail completely without internet access, a real gap in low-connectivity regions.</p>
-                <h4>Approach</h4>
-                <p>A Spring Boot backend that simulates offline UPI payments. Each transaction is encrypted (RSA and AES-GCM), wrapped in a TTL-bound mesh packet and gossiped device to device until a bridge device with internet relays it to the server for settlement.</p>
-                <h4>Result</h4>
-                <p>An end-to-end, cryptographically secure payment flow that survives total network loss on the sender’s side, with gossip-based packet propagation.</p>
-                <p class="case__stack">Built with Java, Spring Boot, RSA and AES-GCM, mesh networking, gossip protocol.</p>
-              </div></div>
-            </div>
-          </div>
-        </li>
-
-        <li class="proj" id="p-loadbalancer" data-stop="balancer">
-          <div class="wrap proj__grid">
-            <div class="proj__fig" aria-hidden="true"><div class="slot"><div class="slot__space"></div><p class="slot__cap">Drawn as orders coming in, one balancer, and vehicles sharing the load.</p></div></div>
-            <div class="proj__text">
-              <p class="proj__meta"><span class="proj__year">2026</span> <span>Priority-aware fleet allocation. Solo developer.</span></p>
-              <h3 class="proj__title"><span class="line">Dispatch Load</span> <span class="line">Balancer</span></h3>
-              <p class="proj__line">A REST service that assigns delivery orders to vehicles by priority and capacity, and plans short routes.</p>
-              <dl class="ledger">
-              <div><dt>Orders placed</dt><dd>24 of 30, most urgent first</dd></div>
-              <div><dt>Vehicles</dt><dd>5 of 5 filled to capacity</dd></div>
-              <div><dt>Tests passing</dt><dd>16 unit, 6 integration</dd></div>
-              </dl>
-              <p class="proj__actions">
-                <button class="btn roll proj__open" type="button" aria-expanded="false" aria-controls="case-4" data-label="Read the case" data-label-open="Close the case"><span>Read the case</span></button>
-              <a href="https://github.com/AIZEN-Hado/LoadBALANCER" target="_blank" rel="noopener">Source on GitHub</a>
-              </p>
-              <div class="proj__case" id="case-4"><div class="proj__clip">
-                <h4>Problem</h4>
-                <p>Orders have priorities and weights, vehicles have capacities and positions, and the fleet can’t carry everything. Higher-priority orders must win, and nothing may exceed a vehicle’s capacity.</p>
-                <h4>Approach</h4>
-                <p>Orders are placed HIGH, then MEDIUM, then LOW onto the vehicle and route position that adds the least Haversine distance. A bounded swap pass trades one order for unassigned ones that fit, and 2-opt shortens each route. The optimizer is pure and deterministic, so the same data always gives the same plan.</p>
-                <h4>Result</h4>
-                <p>On the official 30 orders and 5 vehicles it places all 12 HIGH, all 8 MEDIUM and 4 of 10 LOW orders, filling every vehicle to capacity, and lists the 6 it can’t carry with a reason. 16 unit and 6 PostgreSQL integration tests pass.</p>
-                <p class="case__stack">Built with Java 21, Spring Boot 3.5, PostgreSQL 16, Flyway, springdoc (Swagger UI), JUnit 5, Docker Compose.</p>
-              </div></div>
-            </div>
-          </div>
-        </li>
-
-        <li class="proj" id="p-lazyform" data-stop="form">
-          <div class="wrap proj__grid">
-            <div class="proj__fig" aria-hidden="true"><div class="slot"><div class="slot__space"></div><p class="slot__cap">Drawn as a short form, filling itself in.</p></div></div>
-            <div class="proj__text">
-              <p class="proj__meta"><span class="proj__year">2026</span> <span>Autofill for job portals. Solo developer.</span></p>
-              <h3 class="proj__title">LazyForm</h3>
-              <p class="proj__line">A Chrome extension that fills job applications from a profile you save once.</p>
-              <dl class="ledger">
-              <div><dt>Checks in a real browser</dt><dd>111 with Playwright</dd></div>
-              <div><dt>Your data</dt><dd>Never leaves the browser</dd></div>
-              <div><dt>Submitting</dt><dd>Always left to you</dd></div>
-              </dl>
-              <p class="proj__actions">
-                <button class="btn roll proj__open" type="button" aria-expanded="false" aria-controls="case-5" data-label="Read the case" data-label-open="Close the case"><span>Read the case</span></button>
-              <a href="https://github.com/AIZEN-Hado/LazyForm" target="_blank" rel="noopener">Source on GitHub</a>
-              </p>
-              <div class="proj__case" id="case-5"><div class="proj__clip">
-                <h4>Problem</h4>
-                <p>Every job portal asks for the same name, work history and “Are you authorized to work?” answer, and every portal words and lays them out differently.</p>
-                <h4>Approach</h4>
-                <p>You save a profile once. On an application the extension reads each question from its label, ARIA text, placeholder and section heading, works out what it asks, and fills it. Auto-apply mode carries on through every step and page until you press Stop. It never submits, never ticks consent boxes and never overwrites what you typed.</p>
-                <h4>Result</h4>
-                <p>A Manifest V3 extension where all data stays in the browser, with no server and no network calls. 111 Playwright checks run the real extension in Chromium against Greenhouse-, Lever- and React-style forms, multi-step pages and a hostile page.</p>
-                <p class="case__stack">Built with JavaScript, Chrome Manifest V3, chrome.storage, Playwright.</p>
-              </div></div>
-            </div>
-          </div>
-        </li>
-
-      </ol>
-    </section>
-
-    <!-- ========================== SKILLS ========================== -->
-    <section class="skills" id="skills" data-nav="skills">
-      <div class="wrap skills__grid">
-        <div class="skills__text">
-          <h2 class="h2">Skills</h2>
-          <div class="skillmap" id="skillmap">
-            <div class="skillset" data-stop="net">
-              <h3>AI and ML systems</h3>
-              <ul class="sk-list">
-                <li><button class="sk" type="button" aria-pressed="false" data-used="0">LangGraph</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="">LlamaIndex</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="0">Advanced RAG</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="0">GraphRAG</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="0">Multi-agent systems</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="">MCP</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="2">PyTorch</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="2">Sensor fusion</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="2">TensorRT</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="">Transformers</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="">Hugging Face</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="">PEFT and LoRA</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="">vLLM</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="0">Ollama</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="">Agents SDK</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="1">LLM evals</button></li>
-              </ul>
-            </div>
-            <div class="skillset" data-stop="db">
-              <h3>Backend and APIs</h3>
-              <ul class="sk-list">
-                <li><button class="sk" type="button" aria-pressed="false" data-used="1 2">Python</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="3 4">Java</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="">TypeScript</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="0 1">FastAPI</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="3 4">Spring Boot</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="">Node.js</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="">Express</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="4">PostgreSQL</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="">MongoDB</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="">Qdrant</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="">Redis</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="0">FAISS</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="">REST</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="">JWT auth</button></li>
-              </ul>
-            </div>
-            <div class="skillset" data-stop="browser">
-              <h3>Frontend</h3>
-              <ul class="sk-list">
-                <li><button class="sk" type="button" aria-pressed="false" data-used="">React</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="">React Native</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="">Vite</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="">Tailwind CSS</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="2 5">HTML, CSS, JavaScript</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="">Responsive layout</button></li>
-              </ul>
-            </div>
-            <div class="skillset" data-stop="cloud">
-              <h3>Cloud and tools</h3>
-              <ul class="sk-list">
-                <li><button class="sk" type="button" aria-pressed="false" data-used="4">Docker</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="">Kubernetes</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="">AWS: EC2, VPC, IAM, S3</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="">Git</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="">Linux</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="">Stripe</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="">OAuth</button></li>
-                <li><button class="sk" type="button" aria-pressed="false" data-used="2">Cloudflare Workers</button></li>
-              </ul>
-            </div>
-          </div>
-          <div class="skfoot">
-            <p class="skread" id="skread" aria-live="polite">Pick a skill to see where it shipped, or a project to see what it was built with.</p>
-            <ol class="skrail" id="skrail" aria-label="Projects">
-              <li><button class="skp" type="button" aria-pressed="false" data-p="0" data-shape="doc"><i aria-hidden="true"></i><span>PolicyPilot AI</span></button></li>
-              <li><button class="skp" type="button" aria-pressed="false" data-p="1" data-shape="fish"><i aria-hidden="true"></i><span>Fisherman</span></button></li>
-              <li><button class="skp" type="button" aria-pressed="false" data-p="2" data-shape="radar"><i aria-hidden="true"></i><span>AthenaAero</span></button></li>
-              <li><button class="skp" type="button" aria-pressed="false" data-p="3" data-shape="mesh"><i aria-hidden="true"></i><span>Offline UPI Mesh</span></button></li>
-              <li><button class="skp" type="button" aria-pressed="false" data-p="4" data-shape="balancer"><i aria-hidden="true"></i><span>Dispatch Load Balancer</span></button></li>
-              <li><button class="skp" type="button" aria-pressed="false" data-p="5" data-shape="form"><i aria-hidden="true"></i><span>LazyForm</span></button></li>
-            </ol>
-          </div>
-        </div>
-        <div class="skills__fig" aria-hidden="true"><div class="slot"><div class="slot__space"></div></div></div>
-      </div>
-    </section>
-
-    <!-- ========================== ABOUT ========================== -->
-    <section class="about" id="about" data-nav="about" data-stop="dial">
-      <div class="wrap about__grid">
-        <div class="about__fig" aria-hidden="true"><div class="slot"><div class="slot__space"></div></div></div>
-        <div class="about__text">
-          <h2 class="h2">About</h2>
-          <p>My work covers LLM applications, retrieval-augmented generation, GraphRAG, multi-agent orchestration and the distributed backends that keep them running. I care about the whole stack: the model, the retrieval layer, the API and the infrastructure underneath.</p>
-          <p>Whether it’s a claims engine that adjudicates in seconds or a merge gate that tells a regression from noise, I design for latency, consistency and reliability, and I report what I measured.</p>
-          <dl class="ledger ledger--plain">
-            <div><dt>Studied</dt><dd>B.Tech in computer science at VIT Bhopal, 2022 to 2026. CGPA 7.15 out of 10</dd></div>
-            <div><dt>Building</dt><dd>LLM agents, retrieval and fine-tuning</dd></div>
-            <div><dt>Open to</dt><dd>AI systems, applied AI and backend roles</dd></div>
-          </dl>
-          <div class="principles">
-            <h3>Measure the outcome</h3>
-            <p>Production-oriented from day one. Every system targets something measurable: review time from hours to seconds, 83.9% tracking coverage within 2 m, tracker p99 from 12 ms to 6. If it can’t be measured, it isn’t done.</p>
-            <h3>Write it down</h3>
-            <p>Clear written communication and an async-friendly workflow. I document architecture decisions and keep APIs predictable, so another engineer can pick the system up without a walkthrough.</p>
-            <h3>Learn by building</h3>
-            <p>The AI stack changes monthly, so I stay current by shipping with it: GraphRAG before it was standard, MCP early, and statistical tests for agents instead of a hunch.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ========================== CONTACT ========================== -->
-    <section class="contact" id="contact" data-nav="contact" data-stop="plane">
-      <div class="contact__bg" aria-hidden="true"></div>
-      <canvas class="ground ground--ledge" id="ground2" data-pane="g2" aria-hidden="true"></canvas>
-      <div class="wrap contact__grid">
-        <div class="contact__text">
-          <h2 class="h2 contact__title">Hiring for AI systems, applied AI or backend work? Write to me.</h2>
-        </div>
-        <div class="contact__fig" aria-hidden="true"><div class="slot"><div class="slot__space"></div></div></div>
-        <div class="contact__ways">
-          <a class="contact__mail" href="mailto:yashchauhan2905@gmail.com">yashchauhan2905@gmail.com</a>
-          <p class="contact__links">
-            <a href="https://github.com/AIZEN-Hado" target="_blank" rel="noopener">GitHub</a>
-            <a href="https://linkedin.com/in/aizen29" target="_blank" rel="noopener">LinkedIn</a>
-          </p>
-        </div>
-      </div>
-      <footer class="foot wrap">
-        <span>© 2026 Yashsingh Chauhan. VIT Bhopal.</span>
-        <a href="#top">Back to top</a>
-      </footer>
-    </section>
-  </main>
-
-  <script src="js/ambience.js" defer></script>
-  <script src="js/main.js" defer></script>
-</body>
-</html>
+<section class="sec" id="also"><h2>Also built</h2><div class="rows"><a href="https://github.com/AIZEN-Hado/LoadBALANCER"><b>Dispatch Load Balancer</b><span>Plans delivery routes by urgency, weight and distance, and gives a reason for any order it can’t fit.</span></a><a href="https://github.com/AIZEN-Hado/Offline_upi"><b>Offline UPI Mesh</b><span>Payments with no internet. They hop from phone to phone until one gets a signal.</span></a><a href="https://github.com/AIZEN-Hado/EverySkill"><b>Everyskill</b><span>17 guides and 101 checks that help coding agents do better work.</span></a></div></section>
+<section class="sec" id="about"><div class="obj" data-w="1.75" role="img" aria-label="Portrait of Yashsingh Chauhan, made of points of light"></div><div class="tx"><h2>About me</h2><p class="lead">I’m Yash, an AI engineer in Pune. I graduated in computer science from VIT Bhopal in 2026, and I’m open to AI systems, applied AI and backend roles.</p><div class="sk"><p><b>AI and ML</b><span>PyTorch, LangGraph, RAG and GraphRAG, LLM evals, LoRA, vLLM, MCP, TensorRT</span></p><p><b>Backend</b><span>Python, Java, TypeScript, FastAPI, Spring Boot, PostgreSQL, Redis, Qdrant</span></p><p><b>Frontend</b><span>React, React Native, Tailwind CSS</span></p><p><b>Cloud</b><span>Docker, Kubernetes, AWS, Cloudflare Workers, GitHub Actions</span></p></div></div></section></main>
+<footer id="contact"><div class="obj" data-w="2.2" data-fit="1.15" data-y=".42" aria-hidden="true"></div><p class="lead">Let’s build something that works.</p><a class="mail" href="mailto:yashchauhan2905@gmail.com">yashchauhan2905@gmail.com</a><p class="go"><button class="pill" id="copy">Copy my email</button><a href="https://github.com/AIZEN-Hado">GitHub</a><a href="https://www.linkedin.com/in/yashsinghchauhan29">LinkedIn</a><button id="still">Turn animation off</button></p></footer>
+<script src="js/light.js"></script>
+</body></html>

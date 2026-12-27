@@ -11,62 +11,24 @@ AI engineer. LLM agents, retrieval, fine-tuning and the backends that carry them
 
 ## What the site is
 
-One long page that scrolls freely, in this order: introduction, work, skills, about, contact. One figure runs through it: a single body of about 1,200 dots that reshapes itself into whatever is being read. It starts as six small drawings beside the project index, then becomes each project in turn: a policy document, a fish and hook, radar range rings, phones in a mesh, a load balancer, a form. The four skill groups are a network, a database, a browser and a cloud; the about section is a dial; the end of the page is a paper plane.
-
-Nothing pins, snaps or holds the scroll.
+One long, dark page made of light. A single cloud of points opens as a living eclipse, then breaks up and drifts into each project in turn: a drone, a fish, stacked layers, papers, a form, a rupee coin. It ends as a portrait and a galaxy. Nothing pins, snaps or holds the scroll.
 
 ## How it is built
 
-Plain HTML, CSS and JavaScript. No framework, no bundler, no build step.
+Plain HTML, CSS and JavaScript with raw WebGL2. No framework, no bundler, no build step.
 
 | File | Role |
 | --- | --- |
-| `index.html` | The page and all copy |
-| `css/site.css` | Tokens, fonts, nav, shared components |
-| `css/home.css` | Home page layout and type |
-| `css/docs.css` | Layout for the per-project docs in `docs/` |
-| `js/scene.js` | The figure: shapes, matching, springs, drawing |
-| `js/ambience.js` | The background: what time, season and festival it is, and the sky |
-| `js/weather.js` | The background: snow, lights, fireworks and every object |
-| `js/main.js` | Measures the page, decides what is being read, case toggles, skills map |
-| `fonts/` | Bricolage Grotesque and Newsreader, self-hosted variable fonts |
+| `index.html` | The page, all copy and the page styles |
+| `js/light.js` | The points of light: shapes, crossings, glow, speed |
+| `media/` | Project pictures and clips, and the photo the portrait is made from (`face.png`) |
+| `fonts/` | Archivo for the page; Bricolage Grotesque and Newsreader for the docs |
+| `css/` | Styles for the write-ups in `docs/` |
+| `assets/` | Icons, the picture shown when the link is shared, and the resume |
 
-### How the figure works
-
-- **Stops.** Each `[data-stop="shape"]` in `index.html` names the shape the figure takes while that part of the page is read. The `.slot` inside it is empty space in the layout; the figure measures it and scales itself to fit, so it adapts to any screen. On wide screens the slot is `position: sticky` inside its own section, so the drawing stays level with the text. On phones it sits above the text.
-- **Reshaping.** Every dot has a place in every shape. Dots move in runs of six, each matched to the nearest run of the next shape, so lines bend into lines. Each dot is on a critically damped spring, so changing direction half-way just redirects it, and the figure always ends as a whole shape wherever scrolling stops.
-- **Position.** While a section is read, the drawing's canvas sits inside that section's own space, so the browser scrolls the two together and they cannot drift apart. A second, screen-wide canvas is used only for the flight to the next section; the two show the same picture while they change over, so nothing blinks.
-- **Pointing.** Hovering or focusing a project in the index, a skill group, or a project under the skills shows its drawing straight away. Scrolling lets go. The dots nearest the cursor light up. On the way from one section to the next the dots are nearly transparent, so they never compete with the text.
-- **Colour.** Cobalt marks what each project is about (the clause, the hook, the fused track, the payment). Dots turn paper-coloured over the blue contact section.
-- **Speed.** Both painters (`js/scene.js` and `js/weather.js`) run in Web Workers on `OffscreenCanvas`, so scrolling never waits for them. Browsers without that run the same code on the page. Nothing is drawn while it is off screen. A phone's address bar sliding in and out does not count as a resize.
-- **Reduced motion.** With reduced motion on, shapes swap without animation and nothing moves by itself.
-
-### The background
-
-`js/ambience.js` works out the visitor's moment and `js/weather.js` draws it. Only the background changes. It is meant to be noticed second, after the words: few things, small, slow and pale. The lights, Santa and the objects belong to the introduction and scroll away with it; below it only a little snow (or a few leaves or petals) falls.
-
-- **Time of day.** The sky moves through morning, afternoon, evening and night by the visitor's clock, with sunrise and sunset shifted by season. Night has stars and the moon in its real phase.
-- **Night.** From 19:30 to 05:12 the whole site goes dark, docs included: `:root[data-night]` in `css/site.css` swaps the colours, and the drawings swap theirs with it. A few lines in each page's `<head>` decide it before the first paint, so a page never flashes white. If you change the hours, change them there and in `partOf` in `js/ambience.js`.
-- **Season.** Winter has falling snow, a snowman and pines, and northern lights after dark. Spring has blossom, tulips and butterflies; summer sunflowers and fireflies; fall maples and leaves. The half of the world comes from the browser's time zone, so nobody is asked for a location.
-- **Festivals.** Each has its own objects on the ground, at the foot of the introduction, three to five of them, and its own sky: fairy lights, fireworks, kites, Santa's sleigh. `FESTIVALS` in `js/ambience.js` holds the days and the sky; `SCENES` in `js/weather.js`, under the same id, holds the objects. To drop a festival, delete its line.
-- **Dates.** Festivals set by the moon have a date a year in `MOON`, filled in up to 2031; a missing year simply shows the season. Eid can move a day with the sighting of the moon, so its window is a day wider on both sides.
-- **Clouds.** Two soft clouds drift behind the introduction all year, with a few petals in spring.
-- **Reduced motion.** With reduced motion on, the background is a still picture.
-- **Trying it out.** Add `?festival=diwali&time=night` or `?season=fall&time=evening` to the address.
-
-### Adding or removing a project
-
-1. Add or remove its `<li class="proj" data-stop="...">` in `index.html`, its row in `#index`, and its button in `#skrail`.
-2. Draw its shape in `SHAPES` in `js/scene.js` and list it in `PROJECTS`. The index grid is laid out for six, so change `6 / gridCols` if the count changes.
-3. Update `data-used` on the skill buttons. The numbers are project positions on the page, starting at 0.
-
-## The portrait
-
-A plain photograph, `assets/portrait.webp`, 1000 x 1250, in a 4:5 frame level with the right edge of the page. It does not move. To change it, replace the file. `assets/icon-*.png` are the browser-tab and home-screen icons, cut from the same photo, and `assets/og.png` is the picture shown when the link is shared.
-
-## The grid
-
-Every section is two equal columns with the same gap, so both edges of both columns line up from top to bottom. Each project and section starts with a hairline and has the same space above and below. `--gap` and `--seg` in `css/home.css` set the spacing for all of them.
+- **Where a shape stands.** Each `.obj` in `index.html` is empty space in the layout. The shape fits itself to that space, so moving the element moves the shape.
+- **Weaker devices.** The page draws fewer points when frames run slow.
+- **Reduced motion.** With reduced motion on, or after "Turn animation off", the shapes stand still.
 
 ## Run it locally
 
